@@ -2,13 +2,13 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { Habit, HabitLog, ISODate } from '../../core/types';
-import { addDays, compareDays, localDay } from '../../core/habits/dates';
+import { addDays, compareDays, localDay, startOfWeek } from '../../core/habits/dates';
 import { habitOn, isActiveOn, isDayBased, isDueOn, progressOn, type PeriodProgress } from '../../core/habits/progress';
 import { describeFrequency, describeProgress } from '../../core/habits/describe';
 import { useCategories, useHabits, useLogs } from '../../data/habitsRepo';
 import { LogControl } from '../components/LogControl';
 import { WeekStrip } from '../components/WeekStrip';
-import { DayProgressCard, StreakCard } from '../components/ProgressCards';
+import { DayProgressCard, IconInterval, IconMonth, IconWeek, PeriodCard, StreakCard } from '../components/ProgressCards';
 import { globalStreaks } from '../../core/habits/streaks';
 import { useAppStatus } from '../appStatus';
 import { ScreenHeader } from './Placeholders';
@@ -82,6 +82,29 @@ export function HabitsScreen() {
   const done = rows.filter(isDone);
   const pendingDaily = dayBased.filter((r) => !isDone(r));
   const periodic = rows.filter((r) => !isDayBased(r.habit.frequency));
+  // Cada hábito es un solo objetivo de su periodo (semana, mes o bloque de N días).
+  const kindOf = (r: (typeof rows)[number]) => r.habit.frequency.kind;
+  const weekly = periodic.filter((r) => kindOf(r) === 'daysPerWeek' || kindOf(r) === 'timesPerWeek');
+  const monthly = periodic.filter((r) => kindOf(r) === 'timesPerMonth');
+  const interval = periodic.filter((r) => kindOf(r) === 'everyNDays');
+  const summarize = (list: typeof rows) => ({
+    done: list.filter(isDone).length,
+    total: list.length,
+    // Avance real hacia los objetivos: 2 de 4 libros = 50 %.
+    pct: list.length ? Math.round((list.reduce((sum, r) => sum + Math.min(1, r.progress.goal ? r.progress.value / r.progress.goal : 0), 0) / list.length) * 100) : 0,
+  });
+  const ws = settings.weekStartsOn;
+  const weekTitle =
+    startOfWeek(day, ws) === startOfWeek(today, ws)
+      ? 'Esta semana'
+      : `Semana del ${new Date(`${startOfWeek(day, ws)}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`;
+  const monthTitle =
+    day.slice(0, 7) === today.slice(0, 7)
+      ? 'Este mes'
+      : (() => {
+          const m = new Date(`${day}T12:00:00`).toLocaleDateString('es-ES', { month: 'long' });
+          return m.charAt(0).toUpperCase() + m.slice(1);
+        })();
   const pendingPeriodic = periodic.filter((r) => !isDone(r));
   const section = (key: SectionKey, title: string, count: string, list: typeof rows, empty: string) => (
     <section className={`habit-section fold ${open[key] ? 'open' : ''}`}>
@@ -125,13 +148,14 @@ export function HabitsScreen() {
         </section>
       ) : (
         <>
-          <DayProgressCard
-            done={doneDay}
-            total={dayBased.length}
-            periodicDone={periodic.filter(isDone).length}
-            periodicTotal={periodic.length}
-            isToday={day === today}
-          />
+          <DayProgressCard done={doneDay} total={dayBased.length} isToday={day === today} />
+          <div className="period-cards">
+            <PeriodCard icon={<IconWeek />} title={weekTitle} {...summarize(weekly)} noun="objetivos semanales" empty="Sin objetivos semanales." />
+            <PeriodCard icon={<IconMonth />} title={monthTitle} {...summarize(monthly)} noun="objetivos mensuales" empty="Sin objetivos mensuales." />
+            {interval.length > 0 && (
+              <PeriodCard icon={<IconInterval />} title="Cada X días" {...summarize(interval)} noun="en su bloque" empty="" />
+            )}
+          </div>
           {global && <StreakCard streaks={global} onOpen={() => nav('/evolucion?ver=constancia')} />}
         </>
       )}
