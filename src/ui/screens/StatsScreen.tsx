@@ -1,6 +1,6 @@
 // Evolución: estadísticas semanales y mensuales y calendario, solo con datos reales.
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import type { ISODate } from '../../core/types';
 import { addDays, compareDays, endOfMonth, isoWeekday, localDay, startOfMonth } from '../../core/habits/dates';
 import { WEEKDAY_SHORT } from '../../core/habits/describe';
@@ -33,6 +33,8 @@ export function StatsScreen() {
   const [anchor, setAnchor] = useState<ISODate>(today);
   const [calMonth, setCalMonth] = useState<ISODate>(startOfMonth(today));
   const [selected, setSelected] = useState<ISODate | null>(null);
+  const [params] = useSearchParams();
+  const goTo = params.get('ver');
 
   const data = useMemo(() => {
     if (!habits || !logs) return null;
@@ -44,6 +46,10 @@ export function StatsScreen() {
   }, [habits, logs, kind, anchor, today, ws]);
 
   const global = useMemo(() => (habits && logs ? globalStreaks(habits, logs, today, ws) : null), [habits, logs, today, ws]);
+  const ready = !!habits && !!logs;
+  useEffect(() => {
+    if (ready && goTo === 'constancia') document.getElementById('constancia')?.scrollIntoView({ block: 'start' });
+  }, [ready, goTo]);
   const heat = useMemo(() => (habits && logs ? monthHeat(habits, logs, calMonth) : null), [habits, logs, calMonth]);
 
   if (!data || !heat || !global || !habits || !logs) return null;
@@ -126,7 +132,7 @@ export function StatsScreen() {
         {isCurrent && <p className="muted small">El periodo aún no ha terminado: lo que falta no cuenta como fallo.</p>}
       </section>
 
-      <section className="card">
+      <section className="card" id="constancia">
         <h2>Constancia general</h2>
         <div className="stat-pair inner">
           <div>

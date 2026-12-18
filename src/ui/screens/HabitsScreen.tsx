@@ -7,6 +7,9 @@ import { habitOn, isActiveOn, isDayBased, isDueOn, progressOn, type PeriodProgre
 import { describeFrequency, describeProgress } from '../../core/habits/describe';
 import { useCategories, useHabits, useLogs } from '../../data/habitsRepo';
 import { LogControl } from '../components/LogControl';
+import { WeekStrip } from '../components/WeekStrip';
+import { DayProgressCard, StreakCard } from '../components/ProgressCards';
+import { globalStreaks } from '../../core/habits/streaks';
 import { useAppStatus } from '../appStatus';
 import { ScreenHeader } from './Placeholders';
 
@@ -55,6 +58,8 @@ export function HabitsScreen() {
   const [day, setDay] = useState<ISODate>(asked && /^\d{4}-\d\d-\d\d$/.test(asked) && compareDays(asked, today) <= 0 ? asked : today);
 
   const [open, setOpen] = useState<Record<SectionKey, boolean>>({ daily: true, periodic: false, done: false });
+  // Racha global a fecha de hoy, con el mismo cálculo que Evolución.
+  const global = useMemo(() => (habits && logs ? globalStreaks(habits, logs, today, settings.weekStartsOn) : null), [habits, logs, today, settings.weekStartsOn]);
   const colorOf = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c.color])), [categories]);
 
   const rows = useMemo(() => {
@@ -69,14 +74,15 @@ export function HabitsScreen() {
       });
   }, [habits, logs, day, today, settings.weekStartsOn]);
 
-  if (!rows) return null;
+  if (!rows || !habits || !logs) return null;
 
   const isDone = (r: (typeof rows)[number]) => r.progress.state === 'cumplido';
   const dayBased = rows.filter((r) => isDayBased(r.habit.frequency));
   const doneDay = dayBased.filter(isDone).length;
   const done = rows.filter(isDone);
   const pendingDaily = dayBased.filter((r) => !isDone(r));
-  const pendingPeriodic = rows.filter((r) => !isDayBased(r.habit.frequency) && !isDone(r));
+  const periodic = rows.filter((r) => !isDayBased(r.habit.frequency));
+  const pendingPeriodic = periodic.filter((r) => !isDone(r));
   const section = (key: SectionKey, title: string, count: string, list: typeof rows, empty: string) => (
     <section className={`habit-section fold ${open[key] ? 'open' : ''}`}>
       <button className="fold-head" aria-expanded={open[key]} onClick={() => setOpen({ ...open, [key]: !open[key] })}>
@@ -102,48 +108,32 @@ export function HabitsScreen() {
 
   return (
     <>
-      <ScreenHeader
-        title="Hábitos"
-        subtitle={
-          <span className="day-nav">
-            <button aria-label="Día anterior" onClick={() => setDay(addDays(day, -1))}>
-              ‹
-            </button>
-            <span>{dayTitle(day, today)}</span>
-            <button aria-label="Día siguiente" disabled={compareDays(day, today) >= 0} onClick={() => setDay(addDays(day, 1))}>
-              ›
-            </button>
-            {day !== today && (
-              <button className="today-link" onClick={() => setDay(today)}>
-                Volver a hoy
-              </button>
-            )}
-          </span>
-        }
-      />
+      <ScreenHeader title="Hábitos" subtitle={dayTitle(day, today)} />
+
+      <WeekStrip day={day} today={today} weekStartsOn={settings.weekStartsOn} habits={habits!} logs={logs!} onSelect={setDay} />
+      {day !== today && (
+        <p className="center back-today">
+          <button className="btn link" onClick={() => setDay(today)}>
+            Volver a hoy
+          </button>
+        </p>
+      )}
 
       {habits && habits.filter((h) => !h.archivedAt).length === 0 ? (
         <section className="card empty">
           <p>Todavía no tienes hábitos. Crea el primero con el botón de abajo.</p>
         </section>
       ) : (
-        <section className="card summary">
-          <div>
-            <strong>
-              {doneDay} de {dayBased.length}
-            </strong>
-            <span>hábitos del día</span>
-          </div>
-          <div>
-            <strong>
-              {done.length} de {rows.length}
-            </strong>
-            <span>objetivos cumplidos (contando semanales y mensuales)</span>
-          </div>
-          <span className="bar big">
-            <span style={{ width: `${dayBased.length ? (doneDay / dayBased.length) * 100 : 0}%` }} />
-          </span>
-        </section>
+        <>
+          <DayProgressCard
+            done={doneDay}
+            total={dayBased.length}
+            periodicDone={periodic.filter(isDone).length}
+            periodicTotal={periodic.length}
+            isToday={day === today}
+          />
+          {global && <StreakCard streaks={global} onOpen={() => nav('/evolucion?ver=constancia')} />}
+        </>
       )}
 
       {rows.length > 0 && section('daily', 'Diarios', `${pendingDaily.length} ${pendingDaily.length === 1 ? 'pendiente' : 'pendientes'}`, pendingDaily, 'Nada pendiente del día.')}

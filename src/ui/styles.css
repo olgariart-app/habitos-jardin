@@ -1230,3 +1230,235 @@ h3.sub {
 .cal-d.done.today {
   border-color: var(--terracotta);
 }
+
+/* ---------- Cabecera de Hábitos: tira semanal, progreso y racha ---------- */
+
+.week-strip {
+  display: grid;
+  grid-template-columns: 22px repeat(7, 1fr) 22px;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 14px;
+}
+
+.wk-arrow {
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.wk-arrow:disabled {
+  opacity: 0.25;
+}
+
+.wk-day {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font: inherit;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  padding: 7px 0 6px;
+  cursor: pointer;
+}
+
+.wk-day small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.wk-day strong {
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-day.today:not(.sel) {
+  border-color: var(--terracotta);
+}
+
+.wk-day.today:not(.sel) strong {
+  color: var(--terracotta);
+}
+
+.wk-day.sel {
+  background: var(--sage);
+  color: #fff;
+}
+
+.wk-day.sel small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.wk-day:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.wk-mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+}
+
+.wk-mark.full {
+  background: var(--sage);
+  border-color: var(--sage);
+}
+
+.wk-mark.some {
+  border-color: var(--sage);
+}
+
+.wk-day.sel .wk-mark.full {
+  background: #fff;
+  border-color: #fff;
+}
+
+.wk-day.sel .wk-mark.some {
+  border-color: #fff;
+}
+
+.back-today {
+  margin: -8px 0 6px;
+}
+
+.progress-card {
+  padding: 18px;
+}
+
+.progress-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.ring {
+  flex: none;
+}
+
+.ring-bg,
+.ring-fg {
+  fill: none;
+  stroke-width: 8;
+}
+
+.ring-bg {
+  stroke: var(--line);
+}
+
+.ring-fg {
+  stroke: var(--sage);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.35s;
+}
+
+.ring-text {
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.progress-text {
+  display: grid;
+  gap: 3px;
+}
+
+.progress-text strong {
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.progress-text span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.progress-secondary {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 7px;
+}
+
+.progress-secondary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.progress-secondary strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.streak-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+
+.flame {
+  flex: none;
+  color: var(--terracotta);
+}
+
+.streak-text {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.streak-text strong {
+  font-size: 15px;
+}
+
+.streak-text small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.streak-weeks {
+  display: flex;
+  gap: 3px;
+}
+
+.streak-weeks i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid #c7d3bc;
+}
+
+.streak-weeks i.on {
+  background: var(--sage);
+  border-color: var(--sage);
+}
+
+.streak-weeks i.none {
+  border-color: var(--line);
+}
+
+.streak-go {
+  color: var(--muted);
+  font-size: 20px;
+}
