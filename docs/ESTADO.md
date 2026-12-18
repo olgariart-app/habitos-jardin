@@ -19,8 +19,8 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Cuatro pestañas y navegación | Probada | Hábitos, Mi mundo y Evolución son marcadores hasta su fase |
 | Base de datos local con todas las tablas del MVP | Probada | IndexedDB, estructura versión 1 |
 | Guardado automático con aviso «Guardado» | Probada | |
-| Exportar copia (menú compartir de iOS) | Probada | Falta validar guardado en Google Drive |
-| Importar copia desde Archivos | Probada | Falta validar lectura desde Google Drive |
+| Exportar copia (menú compartir de iOS) | Validada | Guardada en Google Drive desde el iPhone 16 |
+| Importar copia desde Archivos | Validada | Recuperada desde Google Drive en el iPhone 16 |
 | Comprobación del archivo (formato, versión, suma de control) | Probada | Archivos dañados o manipulados se rechazan |
 | Vista previa antes de importar | Probada | |
 | Puntos de restauración (diarios y antes de importar/borrar) | Probada | Se conservan 7 diarios |
@@ -28,7 +28,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Aviso periódico de copia (3, 7, 14 o 30 días) | Probada | |
 | Datos de prueba para ensayar | Probada | |
 | Uso sin conexión | Probada | |
-| Ensayo completo en el iPhone con Google Drive | Pendiente | Necesario antes de registrar datos reales |
+| Ensayo completo en el iPhone con Google Drive | Validada | Exportar, borrar e importar (18 dic). Pendiente: reinstalar desde cero |
 
 ## Fases 3 a 6
 
