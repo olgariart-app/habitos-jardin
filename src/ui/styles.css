@@ -1196,3 +1196,37 @@ h3.sub {
 .evo-col.on .evo-track span {
   background: var(--sage);
 }
+
+/* ---------- Historial en calendario (ficha del hábito) ---------- */
+
+.cal-d.done {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: #fff;
+  font-weight: 650;
+}
+
+.cal-d.partial {
+  background: color-mix(in srgb, var(--sage) 35%, var(--card));
+}
+
+.cal-d.off:not(.done):not(.partial) {
+  background: var(--bg);
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.hab-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hab-day h3 {
+  margin: 0 0 2px;
+}
+
+.cal-d.done.today {
+  border-color: var(--terracotta);
+}

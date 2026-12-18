@@ -43,7 +43,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Progreso diario y semanal («2 de 3 esta semana») | Probada | Lo que falta de un periodo abierto no cuenta como fallo |
 | Primera semana o mes incompleto | Probada | El objetivo se reduce en proporción a los días disponibles |
 | Sin registros duplicados | Probada | Un registro por hábito y día |
-| Historial y corrección de días pasados | Probada | Desde Hoy (‹) o desde la ficha del hábito |
+| Historial y corrección de días pasados | Probada | Desde Hoy (‹) o desde el calendario de la ficha del hábito |
 | Estadísticas semanales y mensuales, comparación, evolución | Probada | Solo datos reales |
 | Calendario interactivo | Probado | Tocar un día muestra el detalle y permite corregirlo |
 | Semana de lunes a domingo (configurable) | Probada | Perfil → «La semana empieza el» |

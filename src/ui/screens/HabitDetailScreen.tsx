@@ -2,15 +2,15 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { ISODate } from '../../core/types';
-import { addDays, compareDays, localDay } from '../../core/habits/dates';
-import { habitOn, isActiveOn, isDueOn, isPausedOn, openPause, progressOn } from '../../core/habits/progress';
+import { addDays, localDay } from '../../core/habits/dates';
+import { openPause, progressOn } from '../../core/habits/progress';
 import { habitStreaks, streakUnit } from '../../core/habits/streaks';
 import { describeFrequency, describeProgress } from '../../core/habits/describe';
 import { evolution, monthRange, rangeStats, weekRange } from '../../core/habits/stats';
 import { archiveHabit, deleteHabitForever, pauseHabit, restoreHabit, resumeHabit, useCategories, useHabits, useLogs } from '../../data/habitsRepo';
 import { APP_VERSION, useAppStatus } from '../appStatus';
 import { Dialog } from '../components/Dialog';
-import { LogControl } from '../components/LogControl';
+import { HabitCalendar } from '../components/HabitCalendar';
 
 export function dayLabel(day: ISODate, today: ISODate): string {
   if (day === today) return 'Hoy';
@@ -28,7 +28,6 @@ export function HabitDetailScreen() {
   const logs = useLogs();
   const categories = useCategories();
   const { settings } = useAppStatus();
-  const [shown, setShown] = useState(14);
   const [modal, setModal] = useState<'none' | 'archive' | 'delete'>('none');
   const [showRuns, setShowRuns] = useState(false);
   const today = localDay();
@@ -61,11 +60,6 @@ export function HabitDetailScreen() {
   const evo = evolution([habit], hl, evoKind, evoKind === 'month' ? 6 : 12, today, ws);
   const paused = openPause(habit);
   const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
-
-  // Historial: días desde hoy hacia atrás, sin pasar de la fecha de inicio.
-  const days: ISODate[] = [];
-  for (let d = today; days.length < shown && compareDays(d, habit.startDate) >= 0; d = addDays(d, -1)) days.push(d);
-  const moreAvailable = days.length === shown && compareDays(addDays(days[days.length - 1], -1), habit.startDate) >= 0;
 
   return (
     <>
@@ -181,31 +175,7 @@ export function HabitDetailScreen() {
 
       <section className="card">
         <h2>Historial</h2>
-        <p className="muted small">Puedes corregir cualquier día pasado.</p>
-        <ul className="history">
-          {days.map((d) => {
-            const amount = hl.find((l) => l.date === d)?.amount ?? 0;
-            const active = isActiveOn(habit, d);
-            const due = isDueOn(habit, d);
-            const rule = habitOn(habit, d);
-            const pausedDay = isPausedOn(habit, d);
-            return (
-              <li key={d} className={!due && rule.frequency.kind === 'weekdays' ? 'off' : pausedDay ? 'off' : ''}>
-                <span>
-                  {dayLabel(d, today)}
-                  {rule.frequency.kind === 'weekdays' && !due && active && <small className="muted"> · no toca</small>}
-                  {pausedDay && <small className="muted"> · en pausa</small>}
-                </span>
-                {active || amount > 0 ? <LogControl habit={rule} day={d} amount={amount} /> : <small className="muted">{pausedDay ? '' : 'archivado'}</small>}
-              </li>
-            );
-          })}
-        </ul>
-        {moreAvailable && (
-          <button className="btn secondary" onClick={() => setShown(shown + 30)}>
-            Ver más días
-          </button>
-        )}
+        <HabitCalendar habit={habit} logs={hl} today={today} weekStartsOn={ws} />
       </section>
 
       <div className="row-actions">
