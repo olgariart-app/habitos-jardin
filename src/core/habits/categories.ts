@@ -11,3 +11,6 @@ export const DEFAULT_CATEGORIES: { name: string; color: string }[] = [
 
 /** Colores para categorías nuevas. */
 export const CATEGORY_COLORS = DEFAULT_CATEGORIES.map((c) => c.color);
+
+/** Paleta para elegir el color de una categoría (tonos de la app). */
+export const CATEGORY_PALETTE = [...CATEGORY_COLORS, '#c98b6b', '#7d8c5a', '#9a6f5a'];

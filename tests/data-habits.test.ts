@@ -109,6 +109,27 @@ describe('hábitos en la base de datos', () => {
   });
 });
 
+describe('categorías: borrar con reasignación', () => {
+  it('al borrar una categoría sus hábitos pasan a la elegida y no se borra ninguno', async () => {
+    const a = await createCategory('Salud', db);
+    const b = await createCategory('Deporte', db, '#b5684a');
+    expect((await db.categories.get(b))?.color).toBe('#b5684a');
+    const h1 = await createHabit({ ...base, categoryId: a }, db);
+    const h2 = await createHabit({ ...base, name: 'Otro', categoryId: a }, db);
+    await deleteCategory(a, db, b);
+    expect(await db.habits.count()).toBe(2);
+    expect((await db.habits.get(h1))?.categoryId).toBe(b);
+    expect((await db.habits.get(h2))?.categoryId).toBe(b);
+    expect(await db.categories.get(a)).toBeUndefined();
+  });
+  it('no deja renombrar con un nombre que ya existe', async () => {
+    await createCategory('Salud', db);
+    const b = await createCategory('Deporte', db);
+    const { renameCategory } = await import('../src/data/habitsRepo');
+    await expect(renameCategory(b, 'salud', db)).rejects.toThrow(/Ya existe/);
+  });
+});
+
 describe('puesta al día al abrir la app', () => {
   it('añade las siete categorías de serie sin duplicar las que ya existen', async () => {
     const { ensureDefaultCategories, upgradeLocalData } = await import('../src/data/upgradeService');

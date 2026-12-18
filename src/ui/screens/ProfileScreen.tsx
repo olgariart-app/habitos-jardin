@@ -1,410 +1,343 @@
-import { useEffect, useState } from 'react';
-import { backupFileName, validateBackup, type Backup, type BackupSummary } from '../../core/backup/format';
-import { daysSince, REMINDER_OPTIONS } from '../../core/backup/reminder';
+// Perfil: centro de configuración. Una pantalla principal compacta con cinco secciones
+// y un submenú para cada una.
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { DEFAULT_REMINDER_DAYS } from '../../core/backup/reminder';
+import { CATEGORY_PALETTE } from '../../core/habits/categories';
+import type { Category } from '../../core/types';
 import { getDB } from '../../data/db';
-import {
-  createBackup,
-  currentFingerprint,
-  deleteAllData,
-  importBackup,
-  listSnapshots,
-  markExported,
-  restoreSnapshot,
-  takeSnapshot,
-} from '../../data/backupService';
-import type { Snapshot } from '../../data/db';
+import { createCategory, deleteCategory, recolorCategory, renameCategory, useCategories, useHabits } from '../../data/habitsRepo';
 import { setSetting } from '../../data/settingsRepo';
-import { loadTestData } from '../../data/testData';
-import { isStandalone, pickTextFile, shareOrDownload } from '../../platform/files';
-import { APP_VERSION, BUILD_TIME, refreshStatus, useAppStatus } from '../appStatus';
+import { APP_VERSION, BUILD_TIME, useAppStatus } from '../appStatus';
 import { Dialog } from '../components/Dialog';
+import { IconBell, IconData, IconPalette, IconTags, IconUser } from '../components/Icons';
+import { SubHeader } from '../components/SubHeader';
 import { ScreenHeader } from './Placeholders';
-import { CategoriesCard } from '../components/CategoriesCard';
-
-const TABLE_LABELS: Record<string, string> = {
-  categories: 'Categorías',
-  habits: 'Hábitos',
-  logs: 'Registros',
-  plots: 'Parcelas',
-  inventory: 'Inventario',
-  settings: 'Ajustes',
-};
-
-const REASON_LABELS: Record<Snapshot['reason'], string> = {
-  diaria: 'Copia interna diaria',
-  'antes-de-importar': 'Antes de importar',
-  'antes-de-restaurar': 'Antes de restaurar',
-  'antes-de-borrar': 'Antes de borrar',
-  'antes-de-actualizar': 'Antes de actualizar',
-};
 
 const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-function Counts({ counts }: { counts: Record<string, number> }) {
+function MenuRow({ to, icon, title, desc }: { to: string; icon: ReactNode; title: string; desc: string }) {
   return (
-    <dl className="counts">
-      {Object.entries(counts).map(([k, v]) => (
-        <div key={k}>
-          <dt>{TABLE_LABELS[k] ?? k}</dt>
-          <dd>{v.toLocaleString('es-ES')}</dd>
-        </div>
-      ))}
-    </dl>
+    <li>
+      <Link to={to} className="menu-row">
+        <span className="menu-icon">{icon}</span>
+        <span className="menu-text">
+          <strong>{title}</strong>
+          <small>{desc}</small>
+        </span>
+        <span className="menu-go" aria-hidden="true">
+          ›
+        </span>
+      </Link>
+    </li>
   );
 }
 
-type Modal =
-  | { kind: 'none' }
-  | { kind: 'message'; title: string; body: string; undoId?: number }
-  | { kind: 'import-preview'; backup: Backup; summary: BackupSummary; fileName: string }
-  | { kind: 'confirm-delete' }
-  | { kind: 'confirm-test-data' }
-  | { kind: 'confirm-restore'; snap: Snapshot };
-
 export function ProfileScreen() {
   const s = useAppStatus();
-  const db = getDB();
-  const [modal, setModal] = useState<Modal>({ kind: 'none' });
-  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [name, setName] = useState('');
+  const categories = useCategories();
+  const name = s.settings.userName;
+  return (
+    <>
+      <ScreenHeader title="Perfil" subtitle={name ? `Hola, ${name}` : undefined} />
+      <ul className="menu card">
+        <MenuRow to="/perfil/cuenta" icon={<IconUser />} title="Mi perfil" desc="Nombre y día de inicio de la semana" />
+        <MenuRow
+          to="/perfil/habitos"
+          icon={<IconTags />}
+          title="Configuración de hábitos"
+          desc={`Categorías y colores${categories ? ` · ${categories.length}` : ''}`}
+        />
+        <MenuRow to="/perfil/notificaciones" icon={<IconBell />} title="Notificaciones" desc="Aviso de copia de seguridad" />
+        <MenuRow
+          to="/perfil/datos"
+          icon={<IconData />}
+          title="Datos y copias de seguridad"
+          desc={s.lastExportAt ? `Última copia: ${fmtDateTime(s.lastExportAt)}` : 'Aún no has exportado ninguna copia'}
+        />
+        <MenuRow to="/perfil/apariencia" icon={<IconPalette />} title="Apariencia" desc="Tema de la app" />
+      </ul>
+      {s.backupDue && (
+        <p className="muted small center">
+          <Link to="/perfil/datos" className="warn">
+            Toca hacer una copia de seguridad
+          </Link>
+        </p>
+      )}
+      <p className="muted small center version">
+        Versión {APP_VERSION} · {fmtDateTime(BUILD_TIME)}
+      </p>
+    </>
+  );
+}
 
-  const reloadSnapshots = () => listSnapshots(db).then(setSnapshots);
-  useEffect(() => {
-    void reloadSnapshots();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.fingerprint]);
+// --- A. Mi perfil ---------------------------------------------------------------
+
+export function ProfileAccountScreen() {
+  const s = useAppStatus();
+  const db = getDB();
+  const [name, setName] = useState('');
   useEffect(() => {
     if (s.loaded) setName(s.settings.userName);
   }, [s.loaded, s.settings.userName]);
-  useEffect(() => {
-    if (location.hash.endsWith('#copias')) document.getElementById('copias')?.scrollIntoView();
-  }, []);
-
-  const run = async (fn: () => Promise<void>) => {
-    setBusy(true);
-    try {
-      await fn();
-    } catch (e) {
-      setModal({ kind: 'message', title: 'Algo ha fallado', body: (e as Error).message });
-    } finally {
-      setBusy(false);
-      await refreshStatus();
-      await reloadSnapshots();
-    }
-  };
-
-  const onExport = () =>
-    run(async () => {
-      const now = new Date();
-      const backup = await createBackup(db, APP_VERSION, now);
-      const name = backupFileName(now);
-      const result = await shareOrDownload(name, JSON.stringify(backup, null, 1));
-      if (result === 'cancelado') return;
-      await markExported(db, now);
-      setModal({
-        kind: 'message',
-        title: 'Copia creada',
-        body: `Archivo: ${name}. ${result === 'compartido' ? 'Comprueba que se ha guardado en el destino que elegiste.' : 'Se ha descargado el archivo.'}`,
-      });
-    });
-
-  const onPickImport = () =>
-    run(async () => {
-      const file = await pickTextFile();
-      if (!file) return;
-      const res = await validateBackup(file.text);
-      if (!res.ok) {
-        setModal({ kind: 'message', title: 'No se puede importar', body: res.error });
-        return;
-      }
-      setModal({ kind: 'import-preview', backup: res.backup, summary: res.summary, fileName: file.name });
-    });
-
-  const confirmImport = (backup: Backup, summary: BackupSummary) =>
-    run(async () => {
-      const undo = await importBackup(db, backup, APP_VERSION);
-      await refreshStatus();
-      const fp = await currentFingerprint(db);
-      setModal({
-        kind: 'message',
-        title: fp === summary.fingerprint ? 'Datos recuperados' : 'Atención',
-        body:
-          fp === summary.fingerprint
-            ? `Todo se ha recuperado. La huella de tus datos (${fp}) coincide con la del archivo.`
-            : `La huella de los datos (${fp}) no coincide con la del archivo (${summary.fingerprint}). Puedes deshacer la importación.`,
-        undoId: undo.id,
-      });
-    });
-
-  const daysAgo = daysSince(s.lastExportAt, new Date());
-
   return (
     <>
-      <ScreenHeader title="Perfil" />
-
+      <SubHeader title="Mi perfil" />
       <section className="card">
-        <h2>Tú</h2>
         <label className="field">
           <span>Nombre</span>
           <input
             value={name}
             placeholder="Cómo quieres que te llame la app"
             onChange={(e) => setName(e.target.value)}
-            onBlur={() => name !== s.settings.userName && void setSetting(db, 'userName', name.trim())}
+            onBlur={() => name.trim() !== s.settings.userName && void setSetting(db, 'userName', name.trim())}
           />
         </label>
         <label className="field inline">
           <span>La semana empieza el</span>
-          <select
-            value={s.settings.weekStartsOn}
-            onChange={(e) => void setSetting(db, 'weekStartsOn', Number(e.target.value) as 1 | 7)}
-          >
+          <select value={s.settings.weekStartsOn} onChange={(e) => void setSetting(db, 'weekStartsOn', Number(e.target.value) as 1 | 7)}>
             <option value={1}>lunes</option>
             <option value={7}>domingo</option>
           </select>
         </label>
+        <p className="muted small">El día de inicio se usa en la tira semanal, las estadísticas semanales y las rachas.</p>
       </section>
+    </>
+  );
+}
 
-      <CategoriesCard />
+// --- B. Configuración de hábitos --------------------------------------------------
 
-      <section className="card" id="copias">
-        <h2>Copias de seguridad</h2>
-        <p className="muted">
-          Los cambios se guardan solos en este iPhone. La copia es un archivo que guardas fuera (por ejemplo en Google
-          Drive) para recuperar tus datos si se pierden.
-        </p>
-        <div className="kv">
-          <span>Última copia</span>
-          <strong className={s.backupDue ? 'warn' : ''}>
-            {s.lastExportAt
-              ? `${fmtDateTime(s.lastExportAt)} · ${daysAgo === 0 ? 'hoy' : `hace ${daysAgo} ${daysAgo === 1 ? 'día' : 'días'}`}`
-              : 'Ninguna'}
-          </strong>
-        </div>
-        <div className="kv">
-          <span>Huella de tus datos</span>
-          <strong className="mono">{s.fingerprint ?? 'sin datos'}</strong>
-        </div>
-        {s.counts && <Counts counts={s.counts} />}
-        <div className="row-actions">
-          <button className="btn primary" disabled={busy} onClick={onExport}>
-            Exportar copia
-          </button>
-          <button className="btn secondary" disabled={busy} onClick={onPickImport}>
-            Importar copia
-          </button>
-        </div>
-        <label className="field inline">
-          <span>Recordarme hacer una copia cada</span>
-          <select
-            value={s.settings.backupReminderDays}
-            onChange={(e) => void setSetting(db, 'backupReminderDays', Number(e.target.value))}
-          >
-            {REMINDER_OPTIONS.map((d) => (
-              <option key={d} value={d}>
-                {d} días
-              </option>
-            ))}
-          </select>
-        </label>
-      </section>
+function ColorPicker({ value, onPick }: { value: string; onPick: (c: string) => void }) {
+  return (
+    <div className="swatches" role="radiogroup" aria-label="Color">
+      {CATEGORY_PALETTE.map((c) => (
+        <button
+          key={c}
+          role="radio"
+          aria-checked={c === value}
+          aria-label={`Color ${c}`}
+          className={`swatch ${c === value ? 'on' : ''}`}
+          style={{ background: c }}
+          onClick={() => onPick(c)}
+        />
+      ))}
+    </div>
+  );
+}
 
+function CategoryRow({ c, count, onDelete }: { c: Category; count: number; onDelete: () => void }) {
+  const [name, setName] = useState(c.name);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setName(c.name), [c.name]);
+  return (
+    <li className="cat-item">
+      <div className="cat-row">
+        <button className="dot-btn" aria-label={`Cambiar color de ${c.name}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <i className="dot big-dot" style={{ background: c.color }} />
+        </button>
+        <input
+          value={name}
+          aria-label={`Nombre de la categoría ${c.name}`}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={async () => {
+            if (name.trim() === c.name) return;
+            try {
+              await renameCategory(c.id, name);
+              setError(null);
+            } catch (e) {
+              setError((e as Error).message);
+              setName(c.name);
+            }
+          }}
+        />
+        <small className="muted cat-count">
+          {count} {count === 1 ? 'hábito' : 'hábitos'}
+        </small>
+        <button className="btn link" onClick={onDelete} aria-label={`Borrar ${c.name}`}>
+          Borrar
+        </button>
+      </div>
+      {open && (
+        <ColorPicker
+          value={c.color}
+          onPick={(color) => {
+            void recolorCategory(c.id, color);
+            setOpen(false);
+          }}
+        />
+      )}
+      {error && <p className="form-error">{error}</p>}
+    </li>
+  );
+}
+
+export function ProfileHabitsScreen() {
+  const categories = useCategories();
+  const habits = useHabits();
+  const [newName, setNewName] = useState('');
+  const [newColor, setNewColor] = useState(CATEGORY_PALETTE[0]);
+  const [error, setError] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<Category | null>(null);
+  const [moveTo, setMoveTo] = useState<string>('');
+  if (!categories || !habits) return null;
+  // Se cuentan todos los hábitos de la categoría (también archivados o en pausa), porque se reasignan todos.
+  const countOf = (id: string) => habits.filter((h) => h.categoryId === id).length;
+  const deleting = toDelete ? countOf(toDelete.id) : 0;
+
+  return (
+    <>
+      <SubHeader title="Configuración de hábitos" />
       <section className="card">
-        <h2>Puntos de restauración</h2>
-        <p className="muted">
-          Copias internas automáticas: una al día (se guardan 7) y otra antes de importar, restaurar o borrar. Sirven para
-          deshacer errores, pero están en este mismo iPhone: no sustituyen a la copia exportada.
-        </p>
-        {snapshots.length === 0 && <p className="muted small">Todavía no hay ninguno.</p>}
-        <ul className="snapshots">
-          {snapshots.map((snap) => (
-            <li key={snap.id}>
-              <div>
-                <strong>{REASON_LABELS[snap.reason]}</strong>
-                <span className="muted small">
-                  {fmtDateTime(snap.createdAt)} · huella <span className="mono">{snap.fingerprint}</span>
-                </span>
-              </div>
-              <button className="btn link" disabled={busy} onClick={() => setModal({ kind: 'confirm-restore', snap })}>
-                Restaurar
-              </button>
-            </li>
+        <h2>Categorías</h2>
+        <p className="muted small">Toca el círculo para cambiar el color y el nombre para editarlo.</p>
+        <ul className="plain-list cats">
+          {categories.map((c) => (
+            <CategoryRow
+              key={c.id}
+              c={c}
+              count={countOf(c.id)}
+              onDelete={() => {
+                setMoveTo('');
+                setToDelete(c);
+              }}
+            />
           ))}
         </ul>
       </section>
 
       <section className="card">
-        <h2>Ensayo con datos de prueba</h2>
-        <p className="muted">
-          Para probar la copia antes de usar datos reales: carga datos de prueba, expórtalos, bórralo todo e importa el
-          archivo. La huella debe volver a ser la misma.
+        <h2>Nueva categoría</h2>
+        <form
+          className="inline-new"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              await createCategory(newName, undefined, newColor);
+              setNewName('');
+              setError(null);
+            } catch (err) {
+              setError((err as Error).message);
+            }
+          }}
+        >
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nombre" aria-label="Nombre de la nueva categoría" />
+          <button className="btn primary small-btn">Añadir</button>
+        </form>
+        <ColorPicker value={newColor} onPick={setNewColor} />
+        {error && <p className="form-error">{error}</p>}
+      </section>
+
+      {toDelete && (
+        <Dialog
+          title={`¿Borrar «${toDelete.name}»?`}
+          actions={[
+            { label: 'Cancelar', onClick: () => setToDelete(null) },
+            {
+              label: 'Borrar',
+              kind: 'danger',
+              onClick: () => {
+                void deleteCategory(toDelete.id, undefined, moveTo || null);
+                setToDelete(null);
+              },
+            },
+          ]}
+        >
+          {deleting === 0 ? (
+            <p>No tiene hábitos. Se borrará solo la categoría.</p>
+          ) : (
+            <>
+              <p className="warn">
+                Tiene {deleting} {deleting === 1 ? 'hábito' : 'hábitos'}. No se borrarán: elige a dónde pasan.
+              </p>
+              <label className="field">
+                <span>Pasar sus hábitos a</span>
+                <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)} aria-label="Pasar sus hábitos a">
+                  <option value="">Sin categoría</option>
+                  {categories
+                    .filter((c) => c.id !== toDelete.id)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </>
+          )}
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+// --- C. Notificaciones --------------------------------------------------------------
+
+export function ProfileNotificationsScreen() {
+  const s = useAppStatus();
+  return (
+    <>
+      <SubHeader title="Notificaciones" />
+      <section className="card">
+        <h2>Aviso de copia de seguridad</h2>
+        <p className="muted small">
+          Cuando pasan los días elegidos sin exportar una copia, al abrir la app aparece un aviso arriba.
         </p>
-        <div className="row-actions">
-          <button className="btn secondary" disabled={busy} onClick={() => setModal({ kind: 'confirm-test-data' })}>
-            Cargar datos de prueba
-          </button>
-          <button className="btn danger" disabled={busy || !s.hasData} onClick={() => setModal({ kind: 'confirm-delete' })}>
-            Borrar todos los datos
-          </button>
+        <div className="kv">
+          <span>Avisarme cada</span>
+          <strong>{s.settings.backupReminderDays ?? DEFAULT_REMINDER_DAYS} días</strong>
         </div>
+        <Link className="btn secondary block-btn" to="/perfil/datos">
+          Cambiarlo en Datos y copias
+        </Link>
       </section>
 
       <section className="card">
-        <h2>Esta app en tu iPhone</h2>
-        <div className="kv">
-          <span>Abierta desde el icono</span>
-          <strong className={isStandalone() ? 'ok' : 'warn'}>{isStandalone() ? 'Sí' : 'No, en el navegador'}</strong>
-        </div>
-        <div className="kv">
-          <span>Almacenamiento persistente</span>
-          <strong>{s.persisted === null ? 'No disponible' : s.persisted ? 'Concedido' : 'No concedido por iOS'}</strong>
-        </div>
-        <div className="kv">
-          <span>Versión</span>
-          <strong>
-            {APP_VERSION} · {fmtDateTime(BUILD_TIME)}
-          </strong>
-        </div>
+        <h2>Recordatorios de hábitos</h2>
+        <p className="muted small">
+          Por ahora no hay recordatorios a una hora concreta. Una app web instalada en el iPhone no puede programar avisos
+          en el propio teléfono; solo podría recibirlos desde un servidor externo, y preferimos que tus datos no salgan del
+          iPhone.
+        </p>
+        <p className="muted small">
+          Si más adelante los quieres, la opción sin servidor es crear una automatización con la app Atajos de Apple.
+        </p>
       </section>
+    </>
+  );
+}
 
-      {modal.kind === 'message' && (
-        <Dialog
-          title={modal.title}
-          actions={[
-            ...(modal.undoId !== undefined
-              ? [
-                  {
-                    label: 'Deshacer importación',
-                    kind: 'secondary' as const,
-                    onClick: () => {
-                      const id = modal.undoId!;
-                      setModal({ kind: 'none' });
-                      void run(() => restoreSnapshot(db, id, APP_VERSION));
-                    },
-                  },
-                ]
-              : []),
-            { label: 'Aceptar', kind: 'primary', onClick: () => setModal({ kind: 'none' }) },
-          ]}
-        >
-          <p>{modal.body}</p>
-        </Dialog>
-      )}
+// --- E. Apariencia ----------------------------------------------------------------
 
-      {modal.kind === 'import-preview' && (
-        <Dialog
-          title="¿Recuperar esta copia?"
-          actions={[
-            { label: 'Cancelar', onClick: () => setModal({ kind: 'none' }) },
-            {
-              label: 'Reemplazar mis datos',
-              kind: 'danger',
-              onClick: () => {
-                const { backup, summary } = modal;
-                setModal({ kind: 'none' });
-                void confirmImport(backup, summary);
-              },
-            },
-          ]}
-        >
-          <p className="small muted">{modal.fileName}</p>
-          <p>
-            Copia del <strong>{modal.summary.exportedAt ? fmtDateTime(modal.summary.exportedAt) : '¿?'}</strong>. El
-            archivo está completo y sin daños.
-          </p>
-          <Counts counts={modal.summary.counts} />
-          {modal.summary.firstLogDate && (
-            <p className="small">
-              Registros del {modal.summary.firstLogDate} al {modal.summary.lastLogDate}.
-            </p>
-          )}
-          <p className="small">
-            Huella del archivo: <span className="mono">{modal.summary.fingerprint}</span>
-          </p>
-          <p className="small warn">
-            Tus datos actuales se sustituirán por los de la copia. Antes se guardará un punto de restauración para poder
-            deshacerlo.
-          </p>
-        </Dialog>
-      )}
+export const THEMES = [{ id: 'calido', name: 'Cálido', desc: 'Crema, verde salvia y terracota' }] as const;
 
-      {modal.kind === 'confirm-delete' && (
-        <Dialog
-          title="¿Borrar todos los datos?"
-          actions={[
-            { label: 'Cancelar', onClick: () => setModal({ kind: 'none' }) },
-            {
-              label: 'Borrar todo',
-              kind: 'danger',
-              onClick: () => {
-                setModal({ kind: 'none' });
-                void run(async () => {
-                  const undo = await deleteAllData(db, APP_VERSION);
-                  setModal({
-                    kind: 'message',
-                    title: 'Datos borrados',
-                    body: 'Se han borrado todos los datos de este iPhone. Puedes recuperarlos importando tu copia o desde el punto de restauración «Antes de borrar».',
-                    undoId: undo.id,
-                  });
-                });
-              },
-            },
-          ]}
-        >
-          <p>Se borrarán hábitos, registros, jardín, inventario y ajustes de este iPhone.</p>
-          <p className="small muted">Antes se guarda un punto de restauración.</p>
-        </Dialog>
-      )}
-
-      {modal.kind === 'confirm-test-data' && (
-        <Dialog
-          title="¿Cargar datos de prueba?"
-          actions={[
-            { label: 'Cancelar', onClick: () => setModal({ kind: 'none' }) },
-            {
-              label: 'Cargar',
-              kind: 'primary',
-              onClick: () => {
-                setModal({ kind: 'none' });
-                void run(async () => {
-                  await takeSnapshot(db, 'antes-de-borrar', APP_VERSION);
-                  await loadTestData(db);
-                });
-              },
-            },
-          ]}
-        >
-          <p>
-            Se sustituirán los datos actuales por 6 hábitos de prueba con unos 4 meses de registros, 3 parcelas e
-            inventario. Antes se guarda un punto de restauración.
-          </p>
-        </Dialog>
-      )}
-
-      {modal.kind === 'confirm-restore' && (
-        <Dialog
-          title="¿Restaurar este punto?"
-          actions={[
-            { label: 'Cancelar', onClick: () => setModal({ kind: 'none' }) },
-            {
-              label: 'Restaurar',
-              kind: 'danger',
-              onClick: () => {
-                const id = modal.snap.id!;
-                setModal({ kind: 'none' });
-                void run(() => restoreSnapshot(db, id, APP_VERSION));
-              },
-            },
-          ]}
-        >
-          <p>
-            Tus datos volverán a como estaban el {fmtDateTime(modal.snap.createdAt)} (huella{' '}
-            <span className="mono">{modal.snap.fingerprint}</span>). Antes se guardará un punto con los datos actuales.
-          </p>
-        </Dialog>
-      )}
+export function ProfileAppearanceScreen() {
+  const s = useAppStatus();
+  return (
+    <>
+      <SubHeader title="Apariencia" />
+      <section className="card">
+        <h2>Tema</h2>
+        <ul className="plain-list">
+          {THEMES.map((t) => (
+            <li key={t.id} className="theme-row">
+              <span className="theme-swatches" aria-hidden="true">
+                <i style={{ background: '#f6f1e7' }} />
+                <i style={{ background: '#7f9a6e' }} />
+                <i style={{ background: '#b5684a' }} />
+              </span>
+              <span className="menu-text">
+                <strong>{t.name}</strong>
+                <small>{t.desc}</small>
+              </span>
+              {s.settings.theme === t.id && <span className="ok small">Predeterminado ✓</span>}
+            </li>
+          ))}
+        </ul>
+        <p className="muted small">Más adelante podrás elegir otros temas aquí.</p>
+      </section>
     </>
   );
 }

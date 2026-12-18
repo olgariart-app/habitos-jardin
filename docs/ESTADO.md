@@ -60,6 +60,17 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Racha global (semanas con al menos el 70 %) | Probada | |
 | Datos versión 2 y migración automática | Probada | Punto de restauración antes; las copias antiguas se pueden importar |
 
+## Perfil como centro de configuración (18 de diciembre)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Menú con cinco secciones y submenús | Probada | Mi perfil, Configuración de hábitos, Notificaciones, Datos y copias, Apariencia |
+| Categorías: renombrar, color, crear, número de hábitos | Probada | |
+| Borrar categoría reasignando sus hábitos | Probada | Ningún hábito se borra |
+| Guía de Google Drive | Probada | Menú de compartir y app Archivos |
+| Notificaciones | Probada | Solo aviso de copia dentro de la app; recordatorios con hora aplazados (límites de iOS) |
+| Apariencia | Probada | Tema Cálido; estructura preparada para más temas |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |

@@ -8,14 +8,21 @@ import { HabitDetailScreen } from './screens/HabitDetailScreen';
 import { AllHabitsScreen } from './screens/AllHabitsScreen';
 import { WorldScreen } from './screens/WorldScreen';
 import { StatsScreen } from './screens/StatsScreen';
-import { ProfileScreen } from './screens/ProfileScreen';
+import {
+  ProfileAccountScreen,
+  ProfileAppearanceScreen,
+  ProfileHabitsScreen,
+  ProfileNotificationsScreen,
+  ProfileScreen,
+} from './screens/ProfileScreen';
+import { ProfileDataScreen } from './screens/ProfileDataScreen';
 
 function BackupBanner() {
   const s = useAppStatus();
   const nav = useNavigate();
   if (!s.backupDue) return null;
   return (
-    <button className="banner" onClick={() => nav('/perfil#copias')}>
+    <button className="banner" onClick={() => nav('/perfil/datos')}>
       <span>
         <strong>Haz una copia de seguridad.</strong>{' '}
         {s.lastExportAt ? 'Han pasado varios días desde la última.' : 'Aún no has guardado ninguna.'}
@@ -49,6 +56,11 @@ const TABS = [
 ];
 
 function Shell() {
+  const { settings } = useAppStatus();
+  useEffect(() => {
+    // Preparado para temas: los colores salen de variables CSS según data-theme.
+    document.documentElement.dataset.theme = settings.theme ?? 'calido';
+  }, [settings.theme]);
   return (
     <div className="shell">
       <BackupBanner />
@@ -62,6 +74,11 @@ function Shell() {
           <Route path="/mundo" element={<WorldScreen />} />
           <Route path="/evolucion" element={<StatsScreen />} />
           <Route path="/perfil" element={<ProfileScreen />} />
+          <Route path="/perfil/cuenta" element={<ProfileAccountScreen />} />
+          <Route path="/perfil/habitos" element={<ProfileHabitsScreen />} />
+          <Route path="/perfil/notificaciones" element={<ProfileNotificationsScreen />} />
+          <Route path="/perfil/datos" element={<ProfileDataScreen />} />
+          <Route path="/perfil/apariencia" element={<ProfileAppearanceScreen />} />
           <Route path="*" element={<Navigate to="/habitos" replace />} />
         </Routes>
       </main>

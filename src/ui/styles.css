@@ -1,4 +1,6 @@
-:root {
+/* Tema «Cálido» (predeterminado). Un tema nuevo sería otro bloque [data-theme='…'] con estas variables. */
+:root,
+[data-theme='calido'] {
   --bg: #f6f1e7;
   --card: #fffcf6;
   --ink: #2f2a22;
@@ -1461,4 +1463,150 @@ h3.sub {
 .streak-go {
   color: var(--muted);
   font-size: 20px;
+}
+
+/* ---------- Perfil: menú y submenús ---------- */
+
+.menu {
+  list-style: none;
+  padding: 4px 0;
+  margin: 0 0 14px;
+}
+
+.menu li + li .menu-row {
+  border-top: 1px solid var(--line);
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.menu-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+
+.menu-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.menu-text strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.menu-text small {
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-go {
+  color: var(--muted);
+  font-size: 22px;
+}
+
+.version {
+  margin-top: 18px !important;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+
+.swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+
+.swatch.on {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.cats .cat-item {
+  padding: 4px 0;
+}
+
+.dot-btn {
+  border: none;
+  background: none;
+  padding: 4px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.big-dot {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.cat-count {
+  white-space: nowrap;
+}
+
+.steps {
+  margin: 6px 0 10px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.steps li + li {
+  margin-top: 4px;
+}
+
+.block-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  margin-top: 10px;
+}
+
+.theme-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.theme-swatches {
+  display: flex;
+}
+
+.theme-swatches i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--card);
+  margin-left: -6px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.theme-swatches i:first-child {
+  margin-left: 0;
 }

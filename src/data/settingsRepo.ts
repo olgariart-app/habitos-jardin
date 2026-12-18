@@ -7,12 +7,14 @@ export type Settings = {
   userName: string;
   weekStartsOn: 1 | 7; // 1 = lunes, 7 = domingo
   backupReminderDays: number;
+  theme: 'calido'; // preparado para más temas en el futuro
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   userName: '',
   weekStartsOn: 1,
   backupReminderDays: DEFAULT_REMINDER_DAYS,
+  theme: 'calido',
 };
 
 export async function getSettings(db: AppDB): Promise<Settings> {

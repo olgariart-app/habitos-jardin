@@ -146,26 +146,38 @@ export async function setLog(habitId: string, date: ISODate, amount: number, db 
 
 // --- Categorías ----------------------------------------------------------------
 
-export async function createCategory(name: string, db = getDB()): Promise<string> {
+export async function createCategory(name: string, db = getDB(), color?: string): Promise<string> {
   const clean = name.trim();
   if (!clean) throw new Error('Escribe un nombre para la categoría.');
   const all = await db.categories.toArray();
   if (all.some((c) => c.name.toLowerCase() === clean.toLowerCase())) throw new Error('Ya existe esa categoría.');
-  const c: Category = { id: newId(), name: clean, color: CATEGORY_COLORS[all.length % CATEGORY_COLORS.length], order: all.length, createdAt: nowIso() };
+  const c: Category = { id: newId(), name: clean, color: color ?? CATEGORY_COLORS[all.length % CATEGORY_COLORS.length], order: all.length, createdAt: nowIso() };
   await db.categories.add(c);
   await markFirstData(db);
   return c.id;
 }
 
 export async function renameCategory(id: string, name: string, db = getDB()): Promise<void> {
-  if (!name.trim()) throw new Error('Escribe un nombre para la categoría.');
-  await db.categories.update(id, { name: name.trim() });
+  const clean = name.trim();
+  if (!clean) throw new Error('Escribe un nombre para la categoría.');
+  const all = await db.categories.toArray();
+  if (all.some((c) => c.id !== id && c.name.toLowerCase() === clean.toLowerCase())) throw new Error('Ya existe esa categoría.');
+  await db.categories.update(id, { name: clean });
 }
 
-/** Borra la categoría; sus hábitos quedan «Sin categoría». */
-export async function deleteCategory(id: string, db = getDB()): Promise<void> {
+export async function recolorCategory(id: string, color: string, db = getDB()): Promise<void> {
+  await db.categories.update(id, { color });
+}
+
+/**
+ * Borra la categoría. Sus hábitos pasan a `moveTo` (otra categoría) o quedan
+ * «Sin categoría» si es null. Nunca se borra un hábito.
+ */
+export async function deleteCategory(id: string, db = getDB(), moveTo: string | null = null): Promise<void> {
+  if (moveTo === id) throw new Error('Elige otra categoría.');
   await db.transaction('rw', db.categories, db.habits, async () => {
-    await db.habits.where('categoryId').equals(id).modify({ categoryId: null });
+    if (moveTo && !(await db.categories.get(moveTo))) throw new Error('Esa categoría ya no existe.');
+    await db.habits.where('categoryId').equals(id).modify({ categoryId: moveTo, updatedAt: nowIso() });
     await db.categories.delete(id);
   });
 }
