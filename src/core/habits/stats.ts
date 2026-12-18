@@ -1,7 +1,7 @@
 // Estadísticas calculadas a partir de los registros reales.
 import type { Habit, HabitLog, ISODate } from '../types';
 import { addDays, compareDays, endOfMonth, endOfWeek, startOfMonth, startOfWeek, type WeekStart } from './dates';
-import { isDayDone, isDueOn, periodsEndingIn } from './progress';
+import { isDayBased, isDayDone, isDueOn, periodsEndingIn, segmentOn } from './progress';
 
 export type Range = { start: ISODate; end: ISODate };
 
@@ -85,7 +85,7 @@ export function dayDetail(habits: Habit[], logs: HabitLog[], day: ISODate): DayE
       const log = logs.find((l) => l.habitId === h.id && l.date === day);
       // Solo los hábitos diarios o de días concretos «tocan» un día determinado; los
       // semanales, mensuales o cada N días aparecen el día que se registran.
-      const dayBased = h.frequency.kind === 'daily' || h.frequency.kind === 'weekdays';
+      const dayBased = isDayBased(segmentOn(h, day).frequency);
       return { habit: h, log, done: isDayDone(h, log), due: dayBased && isDueOn(h, day) };
     })
     .filter((e) => e.due || e.log);

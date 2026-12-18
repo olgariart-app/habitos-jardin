@@ -2,6 +2,7 @@
 import { Link, useNavigate } from 'react-router';
 import type { Habit } from '../../core/types';
 import { describeFrequency } from '../../core/habits/describe';
+import { openPause } from '../../core/habits/progress';
 import { useCategories, useHabits } from '../../data/habitsRepo';
 
 function List({ items }: { items: Habit[] }) {
@@ -24,7 +25,8 @@ export function AllHabitsScreen() {
   const categories = useCategories();
   const nav = useNavigate();
   if (!habits || !categories) return null;
-  const active = habits.filter((h) => !h.archivedAt);
+  const active = habits.filter((h) => !h.archivedAt && !openPause(h));
+  const paused = habits.filter((h) => !h.archivedAt && openPause(h));
   const archived = habits.filter((h) => h.archivedAt);
   const groups = [
     ...categories.map((c) => ({ key: c.id, name: c.name, color: c.color, items: active.filter((h) => h.categoryId === c.id) })),
@@ -53,6 +55,13 @@ export function AllHabitsScreen() {
           <List items={g.items} />
         </section>
       ))}
+      {paused.length > 0 && (
+        <section className="card">
+          <h2>En pausa</h2>
+          <p className="muted small">Entra en uno para reanudarlo.</p>
+          <List items={paused} />
+        </section>
+      )}
       {archived.length > 0 && (
         <section className="card">
           <h2>Archivados</h2>

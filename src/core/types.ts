@@ -15,10 +15,18 @@ export type Category = {
 export type Frequency =
   | { kind: 'daily' }
   | { kind: 'weekdays'; days: number[] } // 1 = lunes … 7 = domingo
-  | { kind: 'timesPerWeek'; times: number }
+  | { kind: 'timesPerWeek'; times: number } // antigua: ya no se ofrece; se convierte en daysPerWeek
   | { kind: 'daysPerWeek'; days: number }
   | { kind: 'timesPerMonth'; times: number }
   | { kind: 'everyNDays'; n: number };
+
+export type Target = { amount: number; unit: string };
+
+/** Regla que tuvo el hábito hasta un día (incluido). La regla actual es `frequency` + `target`. */
+export type PastRule = { until: ISODate; frequency: Frequency; target: Target };
+
+/** Pausa voluntaria: días desde `from` hasta `to` incluidos (`to` null = sigue en pausa). */
+export type Pause = { from: ISODate; to: ISODate | null };
 
 export type Habit = {
   id: string;
@@ -26,8 +34,10 @@ export type Habit = {
   description: string;
   categoryId: string | null;
   frequency: Frequency;
-  target: { amount: number; unit: string }; // p. ej. 1 vez, 30 minutos
+  target: Target; // p. ej. 1 vez, 30 minutos
   startDate: ISODate;
+  pastRules: PastRule[]; // reglas anteriores, para que el pasado se calcule con la regla de entonces
+  pauses: Pause[]; // los días en pausa no cuentan ni en estadísticas ni en rachas
   order: number;
   archivedAt: ISODateTime | null; // eliminar = archivar, para poder recuperarlo
   createdAt: ISODateTime;

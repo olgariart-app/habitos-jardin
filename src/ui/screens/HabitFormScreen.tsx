@@ -4,6 +4,9 @@ import { useNavigate, useParams } from 'react-router';
 import type { Frequency } from '../../core/types';
 import { localDay } from '../../core/habits/dates';
 import { WEEKDAY_SHORT, describeFrequency } from '../../core/habits/describe';
+import { getDB } from '../../data/db';
+import { ensureDefaultCategories } from '../../data/upgradeService';
+import { useAppStatus } from '../appStatus';
 import { createCategory, createHabit, updateHabit, useCategories, useHabits, validateHabit, type HabitInput } from '../../data/habitsRepo';
 
 type Kind = Frequency['kind'];
@@ -11,7 +14,6 @@ type Kind = Frequency['kind'];
 const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'daily', label: 'Todos los días' },
   { kind: 'weekdays', label: 'Días concretos de la semana' },
-  { kind: 'timesPerWeek', label: 'Varias veces por semana' },
   { kind: 'daysPerWeek', label: 'Varios días por semana' },
   { kind: 'timesPerMonth', label: 'Veces al mes' },
   { kind: 'everyNDays', label: 'Cada cierto número de días' },
@@ -25,13 +27,14 @@ function freqFrom(kind: Kind, n: number, days: number[]): Frequency {
       return { kind };
     case 'weekdays':
       return { kind, days };
-    case 'timesPerWeek':
     case 'timesPerMonth':
       return { kind, times: n };
     case 'daysPerWeek':
       return { kind, days: n };
     case 'everyNDays':
       return { kind, n };
+    default:
+      return { kind: 'daysPerWeek', days: n };
   }
 }
 
@@ -40,6 +43,11 @@ export function HabitFormScreen() {
   const nav = useNavigate();
   const habits = useHabits();
   const categories = useCategories();
+  const { settings } = useAppStatus();
+  useEffect(() => {
+    // Si no queda ninguna categoría (p. ej. tras borrar todos los datos), vuelven las de serie.
+    if (categories && categories.length === 0) void ensureDefaultCategories(getDB());
+  }, [categories]);
   const editing = id ? habits?.find((h) => h.id === id) : undefined;
 
   const [name, setName] = useState('');
@@ -64,7 +72,7 @@ export function HabitFormScreen() {
     const f = editing.frequency;
     setKind(f.kind);
     if (f.kind === 'weekdays') setDays(f.days);
-    if (f.kind === 'timesPerWeek' || f.kind === 'timesPerMonth') setN(f.times);
+    if (f.kind === 'timesPerMonth') setN(f.times);
     if (f.kind === 'daysPerWeek') setN(f.days);
     if (f.kind === 'everyNDays') setN(f.n);
     setAmount(editing.target.amount);
@@ -92,7 +100,7 @@ export function HabitFormScreen() {
     const err = validateHabit(input);
     if (err) return setError(err);
     try {
-      if (editing) await updateHabit(editing.id, input);
+      if (editing) await updateHabit(editing.id, input, undefined, settings.weekStartsOn);
       else await createHabit(input);
       nav(editing ? `/habitos/${editing.id}` : '/habitos', { replace: true });
     } catch (e) {
@@ -100,7 +108,9 @@ export function HabitFormScreen() {
     }
   };
 
-  const nLabel = kind === 'everyNDays' ? 'Cada cuántos días' : kind === 'daysPerWeek' ? 'Días por semana' : kind === 'timesPerMonth' ? 'Veces al mes' : 'Veces por semana';
+  const nLabel = kind === 'everyNDays' ? 'Cada cuántos días' : kind === 'daysPerWeek' ? 'Días por semana' : 'Veces al mes';
+  const ruleChanged =
+    !!editing && (JSON.stringify(editing.frequency) !== JSON.stringify(input.frequency) || editing.target.amount !== input.target.amount || editing.target.unit !== input.target.unit);
 
   return (
     <>
@@ -210,6 +220,12 @@ export function HabitFormScreen() {
           <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </label>
         {!validateHabit(input) && <p className="preview">Resumen: {describeFrequency(input)}</p>}
+        {ruleChanged && (
+          <p className="muted small">
+            El cambio se aplica desde el principio del periodo actual. Los periodos anteriores se siguen calculando con la
+            regla que tenían, así tus estadísticas y rachas pasadas no cambian.
+          </p>
+        )}
       </section>
 
       {error && <p className="form-error">{error}</p>}

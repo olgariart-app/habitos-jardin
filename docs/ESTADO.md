@@ -37,7 +37,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Crear, editar y validar hábitos | Probada | Formulario con resumen de la frecuencia |
 | Eliminar = archivar, recuperar y borrar para siempre | Probada | Borrar para siempre guarda antes un punto de restauración |
 | Categorías (crear, renombrar, borrar) | Probada | Al borrar una, sus hábitos quedan «Sin categoría» |
-| Frecuencias: diaria, días concretos, veces/semana, días/semana, veces/mes, cada N días | Probada | Cada N días = bloques fijos desde la fecha de inicio |
+| Frecuencias: diaria, días concretos, días/semana, veces/mes, cada N días | Probada | «Veces por semana» se retiró (se convierte en días por semana) |
 | Objetivos con cantidad (minutos, páginas…) | Probada | |
 | Pantalla Hoy: marcar con un toque, − / +, escribir cantidad | Probada | |
 | Progreso diario y semanal («2 de 3 esta semana») | Probada | Lo que falta de un periodo abierto no cuenta como fallo |
@@ -47,6 +47,18 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Estadísticas semanales y mensuales, comparación, evolución | Probada | Solo datos reales |
 | Calendario interactivo | Probado | Tocar un día muestra el detalle y permite corregirlo |
 | Semana de lunes a domingo (configurable) | Probada | Perfil → «La semana empieza el» |
+
+## Ajustes de Hábitos (petición del 18 de diciembre)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Siete categorías de serie (Salud, Deporte, Aprendizaje, Trabajo, Creatividad, Hogar, Bienestar) | Probada | Se pueden personalizar en Perfil |
+| Secciones desplegables Diarios / Semanales y Mensuales / Completados | Probada | Con contadores; Diarios abierta por defecto |
+| Pausar y reanudar un hábito | Probada | Los días en pausa no cuentan; recuperar un archivado ya no cuenta ese tiempo como fallo |
+| Cambios de frecuencia con fecha | Probada | El pasado se calcula con la regla de entonces |
+| Rachas por hábito (actual, mejor, anteriores, constancia) | Probada | |
+| Racha global (semanas con al menos el 70 %) | Probada | |
+| Datos versión 2 y migración automática | Probada | Punto de restauración antes; las copias antiguas se pueden importar |
 
 ## Fases 4 a 6
 

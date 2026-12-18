@@ -1,6 +1,9 @@
 // Hábitos, categorías y registros en la base de datos.
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { Category, Habit, HabitLog, ISODate } from '../core/types';
+import type { Category, Frequency, Habit, HabitLog, ISODate, Target } from '../core/types';
+import { CATEGORY_COLORS } from '../core/habits/categories';
+import { addDays, compareDays, localDay } from '../core/habits/dates';
+import { openPause, periodOf, segmentsOf } from '../core/habits/progress';
 import { getDB, type AppDB } from './db';
 import { getMeta, setMeta } from './metaRepo';
 import { takeSnapshot } from './backupService';
@@ -22,7 +25,6 @@ export function validateHabit(i: HabitInput): string | null {
   if (!i.target.unit.trim()) return 'Indica la unidad (veces, minutos, páginas…).';
   const f = i.frequency;
   if (f.kind === 'weekdays' && f.days.length === 0) return 'Elige al menos un día de la semana.';
-  if (f.kind === 'timesPerWeek' && !(f.times >= 1 && f.times <= 21)) return 'Entre 1 y 21 veces por semana.';
   if (f.kind === 'daysPerWeek' && !(f.days >= 1 && f.days <= 7)) return 'Entre 1 y 7 días por semana.';
   if (f.kind === 'timesPerMonth' && !(f.times >= 1 && f.times <= 100)) return 'Entre 1 y 100 veces al mes.';
   if (f.kind === 'everyNDays' && !(f.n >= 2 && f.n <= 365)) return 'Entre 2 y 365 días.';
@@ -35,16 +37,73 @@ export async function createHabit(i: HabitInput, db = getDB()): Promise<string> 
   if (err) throw new Error(err);
   const order = (await db.habits.count()) + 1;
   const t = nowIso();
-  const h: Habit = { ...i, name: i.name.trim(), description: i.description.trim(), id: newId(), order, archivedAt: null, createdAt: t, updatedAt: t };
+  const h: Habit = {
+    ...i,
+    name: i.name.trim(),
+    description: i.description.trim(),
+    id: newId(),
+    order,
+    archivedAt: null,
+    pastRules: [],
+    pauses: [],
+    createdAt: t,
+    updatedAt: t,
+  };
   await db.habits.add(h);
   await markFirstData(db);
   return h.id;
 }
 
-export async function updateHabit(id: string, i: HabitInput, db = getDB()): Promise<void> {
+const sameRule = (a: Frequency, b: Frequency, ta: Target, tb: Target) =>
+  JSON.stringify(a) === JSON.stringify(b) && ta.amount === tb.amount && ta.unit === tb.unit;
+
+/**
+ * Calcula las reglas anteriores al cambiar la frecuencia o el objetivo. La regla nueva
+ * se aplica desde el inicio del periodo actual (la semana o el mes en curso, o desde hoy
+ * en los diarios y los de cada N días); los periodos anteriores conservan la regla de entonces.
+ */
+export function rulesAfterEdit(h: Habit, i: HabitInput, today: ISODate, weekStartsOn: 1 | 7): Habit['pastRules'] {
+  const kept = { ...h, startDate: i.startDate };
+  if (sameRule(h.frequency, i.frequency, h.target, i.target)) return segmentsOf(kept).slice(0, -1).map(toRule);
+  const probe: Habit = { ...kept, frequency: i.frequency, target: i.target, pastRules: [] };
+  let from = i.frequency.kind === 'everyNDays' ? today : periodOf(probe, today, weekStartsOn).start;
+  if (compareDays(from, today) > 0) from = today;
+  if (compareDays(from, i.startDate) <= 0) return []; // el hábito empezó en este periodo: no hay pasado que conservar
+  const until = addDays(from, -1);
+  return segmentsOf(kept)
+    .filter((sg) => compareDays(sg.start, until) <= 0)
+    .map((sg) => ({ until: sg.end && compareDays(sg.end, until) < 0 ? sg.end : until, frequency: sg.frequency, target: sg.target }));
+}
+const toRule = (sg: ReturnType<typeof segmentsOf>[number]) => ({ until: sg.end!, frequency: sg.frequency, target: sg.target });
+
+export async function updateHabit(id: string, i: HabitInput, db = getDB(), weekStartsOn: 1 | 7 = 1, today = localDay()): Promise<void> {
   const err = validateHabit(i);
   if (err) throw new Error(err);
-  await db.habits.update(id, { ...i, name: i.name.trim(), description: i.description.trim(), updatedAt: nowIso() });
+  const h = await db.habits.get(id);
+  if (!h) throw new Error('Este hábito ya no existe.');
+  const pastRules = rulesAfterEdit(h, i, today, weekStartsOn);
+  await db.habits.update(id, { ...i, name: i.name.trim(), description: i.description.trim(), pastRules, updatedAt: nowIso() });
+}
+
+/** Pausa desde hoy: los días en pausa no cuentan ni en estadísticas ni en rachas. */
+export async function pauseHabit(id: string, db = getDB(), today = localDay()): Promise<void> {
+  const h = await db.habits.get(id);
+  if (!h || openPause(h)) return;
+  await db.habits.update(id, { pauses: [...(h.pauses ?? []), { from: today, to: null }], updatedAt: nowIso() });
+}
+
+/** Reanuda desde hoy. Si la pausa empezó hoy mismo, se anula sin dejar rastro. */
+export async function resumeHabit(id: string, db = getDB(), today = localDay()): Promise<void> {
+  const h = await db.habits.get(id);
+  if (!h) return;
+  await db.habits.update(id, { pauses: closePauses(h, today), updatedAt: nowIso() });
+}
+
+function closePauses(h: Habit, today: ISODate): Habit['pauses'] {
+  const until = addDays(today, -1);
+  return (h.pauses ?? [])
+    .map((p) => (p.to === null ? { ...p, to: until } : p))
+    .filter((p) => compareDays(p.to!, p.from) >= 0);
 }
 
 /** «Eliminar» = archivar: deja de aparecer, pero conserva su historial y se puede recuperar. */
@@ -52,8 +111,17 @@ export async function archiveHabit(id: string, db = getDB()): Promise<void> {
   await db.habits.update(id, { archivedAt: nowIso(), updatedAt: nowIso() });
 }
 
-export async function restoreHabit(id: string, db = getDB()): Promise<void> {
-  await db.habits.update(id, { archivedAt: null, updatedAt: nowIso() });
+/** Recuperar: el tiempo que estuvo archivado queda como pausa (no cuenta como fallo). */
+export async function restoreHabit(id: string, db = getDB(), today = localDay()): Promise<void> {
+  const h = await db.habits.get(id);
+  if (!h) return;
+  const pauses = closePauses(h, today);
+  if (h.archivedAt) {
+    const from = localDay(new Date(h.archivedAt));
+    const to = addDays(today, -1);
+    if (compareDays(to, from) >= 0) pauses.push({ from, to });
+  }
+  await db.habits.update(id, { archivedAt: null, pauses, updatedAt: nowIso() });
 }
 
 /** Borrado definitivo (solo desde archivados). Antes guarda un punto de restauración. */
@@ -77,8 +145,6 @@ export async function setLog(habitId: string, date: ISODate, amount: number, db 
 }
 
 // --- Categorías ----------------------------------------------------------------
-
-export const CATEGORY_COLORS = ['#7f9a6e', '#b5684a', '#c9a66b', '#8a9bb0', '#a5809a', '#6f8f86'];
 
 export async function createCategory(name: string, db = getDB()): Promise<string> {
   const clean = name.trim();

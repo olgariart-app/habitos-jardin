@@ -7,6 +7,8 @@ import {
   deleteCategory,
   deleteHabitForever,
   restoreHabit,
+  pauseHabit,
+  resumeHabit,
   setLog,
   updateHabit,
   validateHabit,
@@ -77,5 +79,51 @@ describe('hábitos en la base de datos', () => {
     const id = await createHabit({ ...base, categoryId: cat }, db);
     await deleteCategory(cat, db);
     expect((await db.habits.get(id))?.categoryId).toBeNull();
+  });
+
+  it('pausar y reanudar guardan la pausa; reanudar el mismo día la anula', async () => {
+    const id = await createHabit(base, db);
+    await pauseHabit(id, db, '2026-12-10');
+    expect((await db.habits.get(id))?.pauses).toEqual([{ from: '2026-12-10', to: null }]);
+    await resumeHabit(id, db, '2026-12-15');
+    expect((await db.habits.get(id))?.pauses).toEqual([{ from: '2026-12-10', to: '2026-12-14' }]);
+    await pauseHabit(id, db, '2026-12-16');
+    await resumeHabit(id, db, '2026-12-16');
+    expect((await db.habits.get(id))?.pauses).toHaveLength(1);
+  });
+
+  it('recuperar un archivado convierte el tiempo archivado en pausa', async () => {
+    const id = await createHabit(base, db);
+    await db.habits.update(id, { archivedAt: '2026-12-05T10:00:00' });
+    await restoreHabit(id, db, '2026-12-12');
+    const h = await db.habits.get(id);
+    expect(h?.archivedAt).toBeNull();
+    expect(h?.pauses).toEqual([{ from: '2026-12-05', to: '2026-12-11' }]);
+  });
+
+  it('editar la frecuencia guarda la regla anterior', async () => {
+    const id = await createHabit({ ...base, startDate: '2026-11-02' }, db);
+    await updateHabit(id, { ...base, startDate: '2026-11-02', frequency: { kind: 'daysPerWeek', days: 3 } }, db, 1, '2026-12-18');
+    const h = await db.habits.get(id);
+    expect(h?.pastRules).toEqual([{ until: '2026-12-13', frequency: { kind: 'daily' }, target: { amount: 20, unit: 'páginas' } }]);
+  });
+});
+
+describe('puesta al día al abrir la app', () => {
+  it('añade las siete categorías de serie sin duplicar las que ya existen', async () => {
+    const { ensureDefaultCategories, upgradeLocalData } = await import('../src/data/upgradeService');
+    await createCategory('salud', db);
+    await ensureDefaultCategories(db);
+    const names = (await db.categories.toArray()).map((c) => c.name);
+    expect(names).toHaveLength(7);
+    expect(names).toEqual(expect.arrayContaining(['salud', 'Deporte', 'Aprendizaje', 'Trabajo', 'Creatividad', 'Hogar', 'Bienestar']));
+    await ensureDefaultCategories(db);
+    expect(await db.categories.count()).toBe(7);
+    // hábito antiguo: se adapta y se guarda antes un punto de restauración
+    await db.habits.add({ ...(base as object), id: 'viejo', frequency: { kind: 'timesPerWeek', times: 3 }, order: 1, archivedAt: null, createdAt: '', updatedAt: '' } as never);
+    expect(await upgradeLocalData(db, 'test')).toBe(1);
+    expect((await db.habits.get('viejo'))?.frequency).toEqual({ kind: 'daysPerWeek', days: 3 });
+    expect((await listSnapshots(db)).some((s) => s.reason === 'antes-de-actualizar')).toBe(true);
+    expect(await upgradeLocalData(db, 'test')).toBe(0);
   });
 });

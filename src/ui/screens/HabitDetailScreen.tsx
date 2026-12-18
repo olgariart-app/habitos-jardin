@@ -3,10 +3,11 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { ISODate } from '../../core/types';
 import { addDays, compareDays, localDay } from '../../core/habits/dates';
-import { isActiveOn, isDueOn, progressOn } from '../../core/habits/progress';
+import { habitOn, isActiveOn, isDueOn, isPausedOn, openPause, progressOn } from '../../core/habits/progress';
+import { habitStreaks, streakUnit } from '../../core/habits/streaks';
 import { describeFrequency, describeProgress } from '../../core/habits/describe';
-import { monthRange, rangeStats, weekRange } from '../../core/habits/stats';
-import { archiveHabit, deleteHabitForever, restoreHabit, useCategories, useHabits, useLogs } from '../../data/habitsRepo';
+import { evolution, monthRange, rangeStats, weekRange } from '../../core/habits/stats';
+import { archiveHabit, deleteHabitForever, pauseHabit, restoreHabit, resumeHabit, useCategories, useHabits, useLogs } from '../../data/habitsRepo';
 import { APP_VERSION, useAppStatus } from '../appStatus';
 import { Dialog } from '../components/Dialog';
 import { LogControl } from '../components/LogControl';
@@ -29,6 +30,7 @@ export function HabitDetailScreen() {
   const { settings } = useAppStatus();
   const [shown, setShown] = useState(14);
   const [modal, setModal] = useState<'none' | 'archive' | 'delete'>('none');
+  const [showRuns, setShowRuns] = useState(false);
   const today = localDay();
   const habit = habits?.find((h) => h.id === id);
   const hl = useMemo(() => (logs ?? []).filter((l) => l.habitId === id), [logs, id]);
@@ -51,6 +53,14 @@ export function HabitDetailScreen() {
   const week = rangeStats([habit], hl, weekRange(today, ws), today, ws);
   const month = rangeStats([habit], hl, monthRange(today), today, ws);
   const pct = Math.min(100, progress.goal ? (progress.value / progress.goal) * 100 : 0);
+  const streaks = habitStreaks(habit, hl, today, ws);
+  const unit = streakUnit(habit);
+  const n = (k: number) => `${k} ${k === 1 ? unit.one : unit.many}`;
+  const pastRuns = streaks.runs.filter((_r, i) => !(i === 0 && streaks.current > 0));
+  const evoKind = habit.frequency.kind === 'timesPerMonth' ? 'month' : 'week';
+  const evo = evolution([habit], hl, evoKind, evoKind === 'month' ? 6 : 12, today, ws);
+  const paused = openPause(habit);
+  const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 
   // Historial: días desde hoy hacia atrás, sin pasar de la fecha de inicio.
   const days: ISODate[] = [];
@@ -72,12 +82,23 @@ export function HabitDetailScreen() {
           )}
           {describeFrequency(habit)}
           {habit.archivedAt && <strong className="warn"> · Archivado</strong>}
+          {!habit.archivedAt && paused && <strong className="warn"> · En pausa desde el {fmtDay(paused.from)}</strong>}
         </p>
       </header>
 
       {habit.description && <p className="muted">{habit.description}</p>}
 
-      {!habit.archivedAt && (
+      {!habit.archivedAt && paused && (
+        <section className="card">
+          <h2>En pausa</h2>
+          <p className="muted small">
+            Mientras está en pausa no aparece en Hoy, y estos días no cuentan ni en las estadísticas ni en las rachas. Pulsa
+            «Reanudar» cuando quieras retomarlo.
+          </p>
+        </section>
+      )}
+
+      {!habit.archivedAt && !paused && (
         <section className="card">
           <h2>Ahora</h2>
           <span className="bar big">
@@ -102,6 +123,63 @@ export function HabitDetailScreen() {
       <p className="muted small">Un periodo que aún no ha terminado solo cuenta cuando ya lo has cumplido.</p>
 
       <section className="card">
+        <h2>Rachas</h2>
+        <div className="stat-pair inner">
+          <div>
+            <strong>{n(streaks.current)}</strong>
+            <span>racha actual</span>
+          </div>
+          <div>
+            <strong>{n(streaks.best)}</strong>
+            <span>mejor racha</span>
+          </div>
+        </div>
+        {pastRuns.length > 0 && (
+          <>
+            <h3 className="sub">Rachas anteriores</h3>
+            <ul className="runs">
+              {pastRuns.slice(0, showRuns ? undefined : 5).map((r) => (
+                <li key={r.start}>
+                  <span>
+                    {fmtDay(r.start)} – {fmtDay(r.end)}
+                  </span>
+                  <strong>{n(r.length)}</strong>
+                </li>
+              ))}
+            </ul>
+            {pastRuns.length > 5 && !showRuns && (
+              <button className="btn link" onClick={() => setShowRuns(true)}>
+                Ver todas ({pastRuns.length})
+              </button>
+            )}
+          </>
+        )}
+        <p className="muted small">
+          Los días que no tocan, las pausas y el periodo en curso no rompen la racha. Romperla no borra nada: tu récord se conserva.
+        </p>
+      </section>
+
+      <section className="card">
+        <h2>Constancia</h2>
+        <p className="muted small">{evoKind === 'month' ? 'Cumplimiento de los últimos meses' : 'Cumplimiento de las últimas 12 semanas'}</p>
+        <div className="evo small-evo" role="img" aria-label="Constancia del hábito">
+          {evo.map((e) => (
+            <div key={e.range.start} className="evo-col">
+              <span className="evo-val">{e.rate === null ? '—' : `${e.rate}%`}</span>
+              <span className="evo-track">
+                <span style={{ height: `${e.rate ?? 0}%` }} />
+              </span>
+              <span className="evo-label">
+                {evoKind === 'week'
+                  ? new Date(`${e.range.start}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'numeric' })
+                  : new Date(`${e.range.start}T12:00:00`).toLocaleDateString('es-ES', { month: 'short' })}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
         <h2>Historial</h2>
         <p className="muted small">Puedes corregir cualquier día pasado.</p>
         <ul className="history">
@@ -109,13 +187,16 @@ export function HabitDetailScreen() {
             const amount = hl.find((l) => l.date === d)?.amount ?? 0;
             const active = isActiveOn(habit, d);
             const due = isDueOn(habit, d);
+            const rule = habitOn(habit, d);
+            const pausedDay = isPausedOn(habit, d);
             return (
-              <li key={d} className={!due && habit.frequency.kind === 'weekdays' ? 'off' : ''}>
+              <li key={d} className={!due && rule.frequency.kind === 'weekdays' ? 'off' : pausedDay ? 'off' : ''}>
                 <span>
                   {dayLabel(d, today)}
-                  {habit.frequency.kind === 'weekdays' && !due && active && <small className="muted"> · no toca</small>}
+                  {rule.frequency.kind === 'weekdays' && !due && active && <small className="muted"> · no toca</small>}
+                  {pausedDay && <small className="muted"> · en pausa</small>}
                 </span>
-                {active || amount > 0 ? <LogControl habit={habit} day={d} amount={amount} /> : <small className="muted">archivado</small>}
+                {active || amount > 0 ? <LogControl habit={rule} day={d} amount={amount} /> : <small className="muted">{pausedDay ? '' : 'archivado'}</small>}
               </li>
             );
           })}
@@ -133,6 +214,15 @@ export function HabitDetailScreen() {
             <button className="btn secondary" onClick={() => nav(`/habitos/${habit.id}/editar`)}>
               Editar
             </button>
+            {paused ? (
+              <button className="btn primary" onClick={() => void resumeHabit(habit.id)}>
+                Reanudar
+              </button>
+            ) : (
+              <button className="btn secondary" onClick={() => void pauseHabit(habit.id)}>
+                Pausar
+              </button>
+            )}
             <button className="btn danger" onClick={() => setModal('archive')}>
               Eliminar
             </button>

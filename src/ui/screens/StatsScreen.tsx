@@ -5,6 +5,7 @@ import type { ISODate } from '../../core/types';
 import { addDays, compareDays, endOfMonth, isoWeekday, localDay, startOfMonth } from '../../core/habits/dates';
 import { WEEKDAY_SHORT } from '../../core/habits/describe';
 import { dayDetail, evolution, monthHeat, monthRange, previousRange, rangeStats, weekRange, type Range } from '../../core/habits/stats';
+import { GLOBAL_THRESHOLD, globalStreaks } from '../../core/habits/streaks';
 import { useCategories, useHabits, useLogs } from '../../data/habitsRepo';
 import { useAppStatus } from '../appStatus';
 import { ScreenHeader } from './Placeholders';
@@ -42,9 +43,11 @@ export function StatsScreen() {
     return { range, current, prev, evo };
   }, [habits, logs, kind, anchor, today, ws]);
 
+  const global = useMemo(() => (habits && logs ? globalStreaks(habits, logs, today, ws) : null), [habits, logs, today, ws]);
   const heat = useMemo(() => (habits && logs ? monthHeat(habits, logs, calMonth) : null), [habits, logs, calMonth]);
 
-  if (!data || !heat || !habits || !logs) return null;
+  if (!data || !heat || !global || !habits || !logs) return null;
+  const weeks = (k: number) => `${k} ${k === 1 ? 'semana' : 'semanas'}`;
   const { range, current, prev, evo } = data;
   const isCurrent = compareDays(range.end, today) >= 0;
   const step = (dir: -1 | 1) => {
@@ -124,12 +127,30 @@ export function StatsScreen() {
       </section>
 
       <section className="card">
+        <h2>Constancia general</h2>
+        <div className="stat-pair inner">
+          <div>
+            <strong>{weeks(global.current)}</strong>
+            <span>racha actual</span>
+          </div>
+          <div>
+            <strong>{weeks(global.best)}</strong>
+            <span>mejor racha</span>
+          </div>
+        </div>
+        <p className="muted small">
+          Una semana cuenta cuando cumples al menos el {GLOBAL_THRESHOLD}% de sus objetivos, de todas las frecuencias. La semana
+          en curso nunca rompe la racha.
+        </p>
+      </section>
+
+      <section className="card">
         <h2>{kind === 'week' ? 'Últimas semanas' : 'Últimos meses'}</h2>
-        <div className="evo" role="img" aria-label="Evolución del cumplimiento">
+        <div className={`evo ${kind === 'week' ? 'with-line' : ''}`} role="img" aria-label="Evolución del cumplimiento">
           {evo.map((e) => {
             const on = e.range.start === range.start;
             return (
-              <div key={e.range.start} className={`evo-col ${on ? 'on' : ''}`}>
+              <div key={e.range.start} className={`evo-col ${on ? 'on' : ''} ${kind === 'week' && e.rate !== null && e.rate >= GLOBAL_THRESHOLD ? 'counted' : ''}`}>
                 <span className="evo-val">{e.rate === null ? '—' : `${e.rate}%`}</span>
                 <span className="evo-track">
                   <span style={{ height: `${e.rate ?? 0}%` }} />
@@ -141,6 +162,7 @@ export function StatsScreen() {
             );
           })}
         </div>
+        {kind === 'week' && <p className="muted small">La línea marca el {GLOBAL_THRESHOLD}%: las semanas que la alcanzan cuentan para la racha.</p>}
       </section>
 
       {perHabit.length > 0 && (

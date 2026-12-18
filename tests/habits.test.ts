@@ -16,6 +16,8 @@ const habit = (over: Partial<Habit> & Pick<Habit, 'frequency'>): Habit => ({
   archivedAt: null,
   createdAt: '2026-11-02T08:00:00Z',
   updatedAt: '2026-11-02T08:00:00Z',
+  pastRules: [],
+  pauses: [],
   ...over,
 });
 const log = (date: string, amount = 1, habitId = 'h'): HabitLog => ({ id: `${habitId}:${date}`, habitId, date, amount, updatedAt: '' });

@@ -41,3 +41,10 @@ El identificador del registro es `hábito:fecha`, así es imposible duplicar reg
 
 Sin temporizadores activos: se guarda la hora de plantación y el estado se calcula
 al abrir. Funciona con la app cerrada y no gasta batería.
+
+## 8. Rachas y constancia (18 de diciembre de 2026)
+- Las rachas no se guardan aparte: se calculan siempre a partir de los registros, las pausas y las reglas con fecha. Así corregir un día pasado las actualiza y nunca se desajustan.
+- Racha por hábito en su propio periodo. El periodo en curso, los días que no tocan y las pausas no la rompen.
+- Racha global en semanas: cuenta la semana con al menos el 70 % de sus objetivos cumplidos (elección de Olga).
+- `constancySummary()` en `src/core/habits/streaks.ts` es el punto de conexión para el juego en una fase posterior.
+- Al cambiar la frecuencia, la regla nueva se aplica desde el inicio del periodo actual y la anterior se guarda con su fecha de fin.

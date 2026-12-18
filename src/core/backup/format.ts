@@ -1,11 +1,12 @@
 // Formato del archivo de copia de seguridad: crear, comprobar y resumir.
 // Lógica pura: no lee ni escribe en la base de datos.
+import { upgradeHabit } from '../habits/upgrade';
 import { TABLE_KEYS, TABLE_NAMES, emptyData, type AppData, type ISODateTime, type TableName } from '../types';
 
 export const BACKUP_FORMAT = 'habitos-jardin-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambian las tablas. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export type BackupCounts = Record<TableName, number>;
 
@@ -98,7 +99,10 @@ export function backupFileName(exportedAt: Date): string {
  * Migraciones entre versiones de la estructura de datos.
  * migrations[n] convierte datos de la versión n a la n + 1.
  */
-const migrations: Record<number, (data: AppData) => AppData> = {};
+const migrations: Record<number, (data: AppData) => AppData> = {
+  // 1 → 2: los hábitos guardan reglas anteriores y pausas; «veces por semana» pasa a «días por semana».
+  1: (data) => ({ ...data, habits: data.habits.map(upgradeHabit) }),
+};
 
 export function migrate(data: AppData, fromVersion: number): AppData {
   let out = data;

@@ -6,6 +6,7 @@ import type { BackupCounts } from '../core/backup/format';
 import { getDB, onSaved } from '../data/db';
 import { currentFingerprint, dailySnapshotIfNeeded, hasUserData, readAllData } from '../data/backupService';
 import { getMeta, setMeta } from '../data/metaRepo';
+import { ensureDefaultCategories, upgradeLocalData } from '../data/upgradeService';
 import { DEFAULT_SETTINGS, getSettings, type Settings } from '../data/settingsRepo';
 import { requestPersistentStorage } from '../platform/files';
 
@@ -64,7 +65,8 @@ export async function refreshStatus(): Promise<void> {
       lastExportAt: lastExportAt ?? null,
       firstDataAt: firstDataAt ?? null,
       reminderDays: settings.backupReminderDays,
-      hasData,
+      // Las categorías de serie no cuentan: el aviso empieza cuando hay hábitos o registros.
+      hasData: counts.habits + counts.logs > 0,
       now: new Date(),
     }),
   });
@@ -80,7 +82,9 @@ export async function startup(): Promise<void> {
     set({ lastSavedAt: at });
     void refreshStatus();
   });
-  if ((await hasUserData(db)) && !(await getMeta(db, 'firstDataAt'))) {
+  await upgradeLocalData(db, APP_VERSION).catch(() => 0);
+  await ensureDefaultCategories(db).catch(() => undefined);
+  if ((await db.habits.count()) > 0 && !(await getMeta(db, 'firstDataAt'))) {
     await setMeta(db, 'firstDataAt', new Date().toISOString());
   }
   await dailySnapshotIfNeeded(db, APP_VERSION).catch(() => false);

@@ -1,5 +1,5 @@
 // Copias de seguridad sobre la base de datos: exportar, importar, instantáneas y borrado.
-import { buildBackup, fingerprint, type Backup } from '../core/backup/format';
+import { buildBackup, fingerprint, migrate, type Backup } from '../core/backup/format';
 import { emptyData, type AppData } from '../core/types';
 import { USER_TABLES, type AppDB, type Snapshot } from './db';
 import { getMeta, setMeta } from './metaRepo';
@@ -92,7 +92,8 @@ export async function restoreSnapshot(db: AppDB, id: number, appVersion: string)
   const snap = await db.snapshots.get(id);
   if (!snap) throw new Error('Ese punto de restauración ya no existe.');
   await takeSnapshot(db, 'antes-de-restaurar', appVersion);
-  await replaceAll(db, snap.backup.data);
+  // Un punto guardado con una versión anterior se adapta a la estructura actual.
+  await replaceAll(db, migrate(snap.backup.data, snap.backup.schemaVersion ?? 1));
 }
 
 /** Borra todos los datos del usuario. Guarda antes una instantánea para poder deshacerlo. */

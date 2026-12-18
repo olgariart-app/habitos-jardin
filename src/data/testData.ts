@@ -2,6 +2,7 @@
 // Rellenan todas las tablas; no son funcionalidades (los hábitos llegan en la Fase 3).
 import type { AppData, Category, Habit, HabitLog } from '../core/types';
 import { emptyData } from '../core/types';
+import { DEFAULT_CATEGORIES } from '../core/habits/categories';
 import type { AppDB } from './db';
 import { USER_TABLES } from './db';
 import { setMeta } from './metaRepo';
@@ -19,11 +20,8 @@ export function buildTestData(now = new Date(), days = 120, seed = 42): AppData 
   const created = new Date(now.getTime() - days * 864e5).toISOString();
   const data = emptyData();
 
-  const categories: Category[] = [
-    { id: 'cat-salud', name: 'Salud', color: '#8fa67b', order: 0, createdAt: created },
-    { id: 'cat-mente', name: 'Mente', color: '#b86b4b', order: 1, createdAt: created },
-    { id: 'cat-casa', name: 'Casa', color: '#c9a66b', order: 2, createdAt: created },
-  ];
+  const ids = ['cat-salud', 'cat-deporte', 'cat-aprendizaje', 'cat-trabajo', 'cat-creatividad', 'cat-hogar', 'cat-bienestar'];
+  const categories: Category[] = DEFAULT_CATEGORIES.map((c, i) => ({ id: ids[i], ...c, order: i, createdAt: created }));
   const h = (
     id: string,
     name: string,
@@ -42,16 +40,18 @@ export function buildTestData(now = new Date(), days = 120, seed = 42): AppData 
     startDate: isoDay(new Date(now.getTime() - days * 864e5)),
     order,
     archivedAt: null,
+    pastRules: [],
+    pauses: [],
     createdAt: created,
     updatedAt: created,
   });
   const habits: Habit[] = [
-    h('hab-ejercicio', 'Ejercicio (prueba)', 'cat-salud', { kind: 'timesPerWeek', times: 3 }, 1, 'veces', 0),
-    h('hab-leer', 'Leer (prueba)', 'cat-mente', { kind: 'daysPerWeek', days: 5 }, 1, 'veces', 1),
-    h('hab-estudiar', 'Estudiar (prueba)', 'cat-mente', { kind: 'daily' }, 30, 'minutos', 2),
-    h('hab-libro', 'Terminar un libro (prueba)', 'cat-mente', { kind: 'timesPerMonth', times: 1 }, 1, 'veces', 3),
-    h('hab-gimnasio', 'Gimnasio (prueba)', 'cat-salud', { kind: 'everyNDays', n: 14 }, 1, 'veces', 4),
-    h('hab-plantas', 'Regar plantas (prueba)', 'cat-casa', { kind: 'weekdays', days: [1, 4] }, 1, 'veces', 5),
+    h('hab-ejercicio', 'Ejercicio (prueba)', 'cat-deporte', { kind: 'daysPerWeek', days: 3 }, 1, 'veces', 0),
+    h('hab-leer', 'Leer (prueba)', 'cat-aprendizaje', { kind: 'daysPerWeek', days: 5 }, 1, 'veces', 1),
+    h('hab-estudiar', 'Estudiar (prueba)', 'cat-aprendizaje', { kind: 'daily' }, 30, 'minutos', 2),
+    h('hab-libro', 'Terminar un libro (prueba)', 'cat-creatividad', { kind: 'timesPerMonth', times: 1 }, 1, 'veces', 3),
+    h('hab-gimnasio', 'Gimnasio (prueba)', 'cat-deporte', { kind: 'everyNDays', n: 14 }, 1, 'veces', 4),
+    h('hab-plantas', 'Regar plantas (prueba)', 'cat-hogar', { kind: 'weekdays', days: [1, 4] }, 1, 'veces', 5),
   ];
   habits[5].archivedAt = new Date(now.getTime() - 3 * 864e5).toISOString(); // uno archivado
 
