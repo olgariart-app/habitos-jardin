@@ -11,12 +11,13 @@ import { createCategory, createHabit, updateHabit, useCategories, useHabits, val
 
 type Kind = Frequency['kind'];
 
-const KINDS: { kind: Kind; label: string }[] = [
-  { kind: 'daily', label: 'Todos los días' },
-  { kind: 'weekdays', label: 'Días concretos de la semana' },
-  { kind: 'daysPerWeek', label: 'Varios días por semana' },
-  { kind: 'timesPerMonth', label: 'Veces al mes' },
-  { kind: 'everyNDays', label: 'Cada cierto número de días' },
+// Las cinco modalidades: solo cambia cómo se presentan, no cómo se calculan.
+const KINDS: { kind: Kind; label: string; desc: string }[] = [
+  { kind: 'daily', label: 'Cada día', desc: 'Realizar el hábito diariamente.' },
+  { kind: 'weekdays', label: 'Días específicos', desc: 'Elegir los días concretos de la semana.' },
+  { kind: 'daysPerWeek', label: 'X días por semana', desc: 'Cuántos días a la semana, sin días fijos.' },
+  { kind: 'timesPerMonth', label: 'X veces al mes', desc: 'Un objetivo mensual de cumplimiento.' },
+  { kind: 'everyNDays', label: 'Cada X días', desc: 'Repetir cada cierto intervalo de días.' },
 ];
 
 const UNITS = ['veces', 'minutos', 'horas', 'páginas', 'km', 'vasos'];
@@ -108,7 +109,8 @@ export function HabitFormScreen() {
     }
   };
 
-  const nLabel = kind === 'everyNDays' ? 'Cada cuántos días' : kind === 'daysPerWeek' ? 'Días por semana' : 'Veces al mes';
+  const dayBased = kind === 'daily' || kind === 'weekdays';
+  const amountLabel = kind === 'daily' ? 'Objetivo diario' : kind === 'weekdays' ? 'Objetivo por día' : 'Objetivo por sesión';
   const ruleChanged =
     !!editing && (JSON.stringify(editing.frequency) !== JSON.stringify(input.frequency) || editing.target.amount !== input.target.amount || editing.target.unit !== input.target.unit);
 
@@ -171,37 +173,80 @@ export function HabitFormScreen() {
 
       <section className="card form">
         <h2>Frecuencia</h2>
+        <p className="muted small">Cuándo o cada cuánto realizas el hábito.</p>
         <div className="choices">
           {KINDS.map((k) => (
-            <button key={k.kind} className={`choice ${kind === k.kind ? 'on' : ''}`} onClick={() => setKind(k.kind)}>
-              {k.label}
+            <button
+              key={k.kind}
+              className={`choice ${kind === k.kind ? 'on' : ''}`}
+              aria-pressed={kind === k.kind}
+              aria-label={k.label}
+              onClick={() => setKind(k.kind)}
+            >
+              <strong>{k.label}</strong>
+              <small>{k.desc}</small>
             </button>
           ))}
         </div>
         {kind === 'weekdays' && (
-          <div className="weekdays">
-            {WEEKDAY_SHORT.map((d, i) => {
-              const v = i + 1;
-              const on = days.includes(v);
-              return (
-                <button key={d} className={`wd ${on ? 'on' : ''}`} onClick={() => setDays(on ? days.filter((x) => x !== v) : [...days, v])}>
-                  {d}
-                </button>
-              );
-            })}
-          </div>
+          <>
+            <div className="weekdays">
+              {WEEKDAY_SHORT.map((d, i) => {
+                const v = i + 1;
+                const on = days.includes(v);
+                return (
+                  <button key={d} className={`wd ${on ? 'on' : ''}`} onClick={() => setDays(on ? days.filter((x) => x !== v) : [...days, v])}>
+                    {d}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="muted small field-hint">Solo aparecerá los días marcados.</p>
+          </>
         )}
-        {kind !== 'daily' && kind !== 'weekdays' && (
+        {kind === 'daysPerWeek' && (
+          <>
+            <label className="field inline">
+              <span>Días que quieres realizarlo</span>
+              <span className="num-with">
+                <input type="number" inputMode="numeric" min={1} max={7} value={n} onChange={(e) => setN(Number(e.target.value))} className="num" />
+                <small>por semana</small>
+              </span>
+            </label>
+            <p className="muted small field-hint">Cualquier combinación de días vale: cuenta cuando llegues a ese número en la semana.</p>
+          </>
+        )}
+        {kind === 'timesPerMonth' && (
           <label className="field inline">
-            <span>{nLabel}</span>
-            <input type="number" inputMode="numeric" min={1} value={n} onChange={(e) => setN(Number(e.target.value))} className="num" />
+            <span>Objetivo mensual</span>
+            <span className="num-with">
+              <input type="number" inputMode="numeric" min={1} value={n} onChange={(e) => setN(Number(e.target.value))} className="num" />
+              <small>veces al mes</small>
+            </span>
           </label>
         )}
+        {kind === 'everyNDays' && (
+          <label className="field inline">
+            <span>Intervalo entre repeticiones</span>
+            <span className="num-with">
+              <small>cada</small>
+              <input type="number" inputMode="numeric" min={2} value={n} onChange={(e) => setN(Number(e.target.value))} className="num" />
+              <small>días</small>
+            </span>
+          </label>
+        )}
+      </section>
+
+      <section className="card form">
+        <h2>Objetivo</h2>
+        <p className="muted small">
+          {dayBased ? 'Cuánto quieres hacer cada día que toca.' : 'Cuánto tienes que hacer en cada sesión para que cuente.'}
+        </p>
         <label className="field inline">
-          <span>{kind === 'daily' || kind === 'weekdays' ? 'Objetivo cada día' : 'Cuenta como hecho con'}</span>
+          <span>{amountLabel}</span>
           <span className="amount">
-            <input type="number" inputMode="decimal" min={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="num" />
-            <select value={unit} onChange={(e) => setUnit(e.target.value)}>
+            <input type="number" inputMode="decimal" min={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="num" aria-label={amountLabel} />
+            <select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Unidad">
               {UNITS.map((u) => (
                 <option key={u}>{u}</option>
               ))}

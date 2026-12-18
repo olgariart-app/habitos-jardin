@@ -1610,3 +1610,44 @@ h3.sub {
 .theme-swatches i:first-child {
   margin-left: 0;
 }
+
+/* ---------- Formulario: frecuencia y objetivo ---------- */
+
+.choice {
+  display: grid;
+  gap: 2px;
+}
+
+.choice strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.choice small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.choice.on strong {
+  color: #4e6b40;
+}
+
+.form .muted.small {
+  margin: -2px 0 10px;
+}
+
+.field-hint {
+  margin: 8px 2px 0 !important;
+}
+
+.num-with {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.num-with small {
+  font-size: 14px;
+  color: var(--muted);
+}
