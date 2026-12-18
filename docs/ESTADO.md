@@ -16,7 +16,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Funcionalidad | Estado | Notas |
 | --- | --- | --- |
 | Estructura modular (core, data, platform, ui) | Probada | Test de arquitectura |
-| Cuatro pestañas y navegación | Probada | Hábitos, Mi mundo y Evolución son marcadores hasta su fase |
+| Cuatro pestañas y navegación | Probada | Mi mundo es un marcador hasta la fase 4 |
 | Base de datos local con todas las tablas del MVP | Probada | IndexedDB, estructura versión 1 |
 | Guardado automático con aviso «Guardado» | Probada | |
 | Exportar copia (menú compartir de iOS) | Validada | Guardada en Google Drive desde el iPhone 16 |
@@ -30,13 +30,27 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Uso sin conexión | Probada | |
 | Ensayo completo en el iPhone con Google Drive | Validada | Exportar, borrar e importar (18 dic). Pendiente: reinstalar desde cero |
 
-## Fases 3 a 6
+## Fase 3: sistema de hábitos
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Crear, editar y validar hábitos | Probada | Formulario con resumen de la frecuencia |
+| Eliminar = archivar, recuperar y borrar para siempre | Probada | Borrar para siempre guarda antes un punto de restauración |
+| Categorías (crear, renombrar, borrar) | Probada | Al borrar una, sus hábitos quedan «Sin categoría» |
+| Frecuencias: diaria, días concretos, veces/semana, días/semana, veces/mes, cada N días | Probada | Cada N días = bloques fijos desde la fecha de inicio |
+| Objetivos con cantidad (minutos, páginas…) | Probada | |
+| Pantalla Hoy: marcar con un toque, − / +, escribir cantidad | Probada | |
+| Progreso diario y semanal («2 de 3 esta semana») | Probada | Lo que falta de un periodo abierto no cuenta como fallo |
+| Primera semana o mes incompleto | Probada | El objetivo se reduce en proporción a los días disponibles |
+| Sin registros duplicados | Probada | Un registro por hábito y día |
+| Historial y corrección de días pasados | Probada | Desde Hoy (‹) o desde la ficha del hábito |
+| Estadísticas semanales y mensuales, comparación, evolución | Probada | Solo datos reales |
+| Calendario interactivo | Probado | Tocar un día muestra el detalle y permite corregirlo |
+| Semana de lunes a domingo (configurable) | Probada | Perfil → «La semana empieza el» |
+
+## Fases 4 a 6
 
 | Funcionalidad | Estado |
 | --- | --- |
-| Hábitos: crear, editar, archivar, categorías | Pendiente |
-| Frecuencias flexibles y cálculo de progreso | Pendiente |
-| Registro, historial y corrección de registros | Pendiente |
-| Estadísticas y calendario | Pendiente |
 | Jardín 3D, cámara, personaje, tap-to-move | Pendiente (base probada en la prueba técnica) |
 | Cultivos de zanahoria y fresa, inventario | Pendiente |

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Habit, HabitLog } from '../src/core/types';
 import { addDays, endOfMonth, isoWeekday, startOfWeek } from '../src/core/habits/dates';
 import { isDueOn, periodOf, progressOn } from '../src/core/habits/progress';
-import { dayDetail, evolution, monthRange, previousRange, rangeStats, weekRange } from '../src/core/habits/stats';
+import { dayDetail, evolution, monthHeat, monthRange, previousRange, rangeStats, weekRange } from '../src/core/habits/stats';
 
 const habit = (over: Partial<Habit> & Pick<Habit, 'frequency'>): Habit => ({
   id: 'h',
@@ -178,6 +178,15 @@ describe('estadísticas', () => {
     const ev = evolution([daily, weekly], logs, 'week', 3, '2026-12-17', 1);
     expect(ev.map((e) => e.range.start)).toEqual(['2026-11-30', '2026-12-07', '2026-12-14']);
     expect(ev[1].rate).toBe(75);
+  });
+  it('evolución anclada en un periodo pasado (navegar hacia atrás)', () => {
+    const ev = evolution([daily, weekly], logs, 'week', 2, '2026-12-17', 1, '2026-12-08');
+    expect(ev.map((e) => e.range.start)).toEqual(['2026-11-30', '2026-12-07']);
+  });
+  it('calendario del mes: hechos, los que tocaban y registros de otros periodos', () => {
+    const heat = monthHeat([daily, weekly], logs, '2026-12-01');
+    expect(heat.size).toBe(31);
+    expect(heat.get('2026-12-09')).toEqual({ done: 1, total: 1, other: 1 });
   });
   it('sin hábitos no hay porcentaje (no se inventan datos)', () => {
     expect(rangeStats([], [], weekRange('2026-12-17', 1), '2026-12-17', 1).rate).toBeNull();

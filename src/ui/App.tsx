@@ -3,6 +3,9 @@ import { HashRouter, NavLink, Navigate, Route, Routes, useNavigate } from 'react
 import { IconHabits, IconProfile, IconStats, IconWorld } from './components/Icons';
 import { useAppStatus } from './appStatus';
 import { HabitsScreen } from './screens/HabitsScreen';
+import { HabitFormScreen } from './screens/HabitFormScreen';
+import { HabitDetailScreen } from './screens/HabitDetailScreen';
+import { AllHabitsScreen } from './screens/AllHabitsScreen';
 import { WorldScreen } from './screens/WorldScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -52,6 +55,10 @@ function Shell() {
       <main className="content">
         <Routes>
           <Route path="/habitos" element={<HabitsScreen />} />
+          <Route path="/habitos/nuevo" element={<HabitFormScreen />} />
+          <Route path="/habitos/todos" element={<AllHabitsScreen />} />
+          <Route path="/habitos/:id" element={<HabitDetailScreen />} />
+          <Route path="/habitos/:id/editar" element={<HabitFormScreen />} />
           <Route path="/mundo" element={<WorldScreen />} />
           <Route path="/evolucion" element={<StatsScreen />} />
           <Route path="/perfil" element={<ProfileScreen />} />

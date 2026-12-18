@@ -1,12 +1,240 @@
-import { ComingSoon, ScreenHeader } from './Placeholders';
+// Evolución: estadísticas semanales y mensuales y calendario, solo con datos reales.
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import type { ISODate } from '../../core/types';
+import { addDays, compareDays, endOfMonth, isoWeekday, localDay, startOfMonth } from '../../core/habits/dates';
+import { WEEKDAY_SHORT } from '../../core/habits/describe';
+import { dayDetail, evolution, monthHeat, monthRange, previousRange, rangeStats, weekRange, type Range } from '../../core/habits/stats';
+import { useCategories, useHabits, useLogs } from '../../data/habitsRepo';
+import { useAppStatus } from '../appStatus';
+import { ScreenHeader } from './Placeholders';
+import { dayLabel } from './HabitDetailScreen';
+
+type Kind = 'week' | 'month';
+
+const short = (d: ISODate, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00`).toLocaleDateString('es-ES', opts);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function rangeTitle(r: Range, kind: Kind): string {
+  if (kind === 'month') return cap(short(r.start, { month: 'long', year: 'numeric' }));
+  return `Semana del ${short(r.start, { day: 'numeric', month: 'short' })} al ${short(r.end, { day: 'numeric', month: 'short' })}`;
+}
 
 export function StatsScreen() {
+  const habits = useHabits();
+  const logs = useLogs();
+  const categories = useCategories();
+  const { settings } = useAppStatus();
+  const nav = useNavigate();
+  const ws = settings.weekStartsOn;
+  const today = localDay();
+  const [kind, setKind] = useState<Kind>('week');
+  const [anchor, setAnchor] = useState<ISODate>(today);
+  const [calMonth, setCalMonth] = useState<ISODate>(startOfMonth(today));
+  const [selected, setSelected] = useState<ISODate | null>(null);
+
+  const data = useMemo(() => {
+    if (!habits || !logs) return null;
+    const range = kind === 'week' ? weekRange(anchor, ws) : monthRange(anchor);
+    const current = rangeStats(habits, logs, range, today, ws);
+    const prev = rangeStats(habits, logs, previousRange(range, kind, ws), today, ws);
+    const evo = evolution(habits, logs, kind, kind === 'week' ? 8 : 6, today, ws, anchor);
+    return { range, current, prev, evo };
+  }, [habits, logs, kind, anchor, today, ws]);
+
+  const heat = useMemo(() => (habits && logs ? monthHeat(habits, logs, calMonth) : null), [habits, logs, calMonth]);
+
+  if (!data || !heat || !habits || !logs) return null;
+  const { range, current, prev, evo } = data;
+  const isCurrent = compareDays(range.end, today) >= 0;
+  const step = (dir: -1 | 1) => {
+    const next = dir < 0 ? addDays(range.start, -1) : addDays(range.end, 1);
+    if (compareDays(next, today) <= 0) setAnchor(next);
+  };
+  const prevName = kind === 'week' ? 'la semana anterior' : 'el mes anterior';
+  const colorOf = new Map((categories ?? []).map((c) => [c.id, c.color]));
+
+  let comparison: string;
+  if (current.rate === null || prev.rate === null) comparison = `No hay datos para comparar con ${prevName}.`;
+  else {
+    const diff = current.rate - prev.rate;
+    comparison =
+      diff === 0
+        ? `Igual que ${prevName} (${prev.rate}%).`
+        : `${diff > 0 ? '+' : '−'}${Math.abs(diff)} puntos respecto a ${prevName} (${prev.rate}%).`;
+  }
+
+  // Calendario: huecos antes del día 1 según el inicio de semana elegido.
+  const first = startOfMonth(calMonth);
+  const lead = (isoWeekday(first) - ws + 7) % 7;
+  const monthDays: ISODate[] = [];
+  for (let d = first; compareDays(d, endOfMonth(calMonth)) <= 0; d = addDays(d, 1)) monthDays.push(d);
+  const headers = ws === 1 ? WEEKDAY_SHORT : [WEEKDAY_SHORT[6], ...WEEKDAY_SHORT.slice(0, 6)];
+  const detail = selected ? dayDetail(habits, logs, selected) : [];
+
+  const perHabit = current.perHabit
+    .filter((p) => p.evaluated > 0)
+    .map((p) => ({ ...p, habit: habits.find((h) => h.id === p.habitId)! }))
+    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0));
+
   return (
     <>
       <ScreenHeader title="Evolución" />
-      <ComingSoon phase="Fase 3">
-        Aquí verás tus estadísticas semanales y mensuales y un calendario con los hábitos de cada día.
-      </ComingSoon>
+
+      <div className="segmented" role="tablist">
+        {(['week', 'month'] as Kind[]).map((k) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={kind === k}
+            className={kind === k ? 'on' : ''}
+            onClick={() => {
+              setKind(k);
+              setAnchor(today);
+            }}
+          >
+            {k === 'week' ? 'Semana' : 'Mes'}
+          </button>
+        ))}
+      </div>
+
+      <div className="period-nav">
+        <button aria-label="Periodo anterior" onClick={() => step(-1)}>
+          ‹
+        </button>
+        <span>{rangeTitle(range, kind)}</span>
+        <button aria-label="Periodo siguiente" disabled={isCurrent} onClick={() => step(1)}>
+          ›
+        </button>
+      </div>
+
+      <section className="card big-stat">
+        {current.rate === null ? (
+          <p className="muted">Todavía no hay objetivos que evaluar en este periodo.</p>
+        ) : (
+          <>
+            <strong className="pct">{current.rate}%</strong>
+            <span>
+              {current.completed} de {current.evaluated} objetivos cumplidos
+            </span>
+          </>
+        )}
+        <p className="muted small">{comparison}</p>
+        {isCurrent && <p className="muted small">El periodo aún no ha terminado: lo que falta no cuenta como fallo.</p>}
+      </section>
+
+      <section className="card">
+        <h2>{kind === 'week' ? 'Últimas semanas' : 'Últimos meses'}</h2>
+        <div className="evo" role="img" aria-label="Evolución del cumplimiento">
+          {evo.map((e) => {
+            const on = e.range.start === range.start;
+            return (
+              <div key={e.range.start} className={`evo-col ${on ? 'on' : ''}`}>
+                <span className="evo-val">{e.rate === null ? '—' : `${e.rate}%`}</span>
+                <span className="evo-track">
+                  <span style={{ height: `${e.rate ?? 0}%` }} />
+                </span>
+                <span className="evo-label">
+                  {kind === 'week' ? short(e.range.start, { day: 'numeric', month: 'numeric' }) : short(e.range.start, { month: 'short' })}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {perHabit.length > 0 && (
+        <section className="card">
+          <h2>Por hábito</h2>
+          <ul className="per-habit">
+            {perHabit.map((p) => (
+              <li key={p.habitId}>
+                <span className="habit-name">
+                  {p.habit.categoryId && colorOf.get(p.habit.categoryId) && <i className="dot" style={{ background: colorOf.get(p.habit.categoryId!) }} />}
+                  {p.habit.name}
+                </span>
+                <span className="bar">
+                  <span style={{ width: `${p.rate ?? 0}%` }} />
+                </span>
+                <small className="muted">
+                  {p.completed} de {p.evaluated} · {p.rate}%
+                </small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="card">
+        <div className="period-nav small-nav">
+          <button aria-label="Mes anterior" onClick={() => setCalMonth(startOfMonth(addDays(calMonth, -1)))}>
+            ‹
+          </button>
+          <span>{cap(short(calMonth, { month: 'long', year: 'numeric' }))}</span>
+          <button
+            aria-label="Mes siguiente"
+            disabled={compareDays(endOfMonth(calMonth), today) >= 0}
+            onClick={() => setCalMonth(addDays(endOfMonth(calMonth), 1))}
+          >
+            ›
+          </button>
+        </div>
+        <div className="cal">
+          {headers.map((h) => (
+            <span key={h} className="cal-h">
+              {h}
+            </span>
+          ))}
+          {Array.from({ length: lead }, (_, i) => (
+            <span key={`x${i}`} />
+          ))}
+          {monthDays.map((d) => {
+            const v = heat.get(d)!;
+            const future = compareDays(d, today) > 0;
+            const level = v.total ? v.done / v.total : 0;
+            return (
+              <button
+                key={d}
+                disabled={future}
+                className={`cal-d ${selected === d ? 'sel' : ''} ${d === today ? 'today' : ''} ${v.total && level === 1 ? 'full' : ''}`}
+                style={v.done > 0 && !future ? { background: `color-mix(in srgb, var(--sage) ${Math.round(25 + level * 65)}%, var(--card))` } : undefined}
+                onClick={() => setSelected(selected === d ? null : d)}
+                aria-label={`${d}: ${v.done} de ${v.total}${v.other ? `, ${v.other} más` : ''}`}
+              >
+                {Number(d.slice(8))}
+                {v.other > 0 && <i className="cal-dot" />}
+              </button>
+            );
+          })}
+        </div>
+        <p className="muted small">Más verde = más hábitos del día hechos; en blanco, ninguno. El punto indica registros de hábitos semanales, mensuales o cada N días.</p>
+
+        {selected && (
+          <div className="day-detail">
+            <h3>{dayLabel(selected, today)}</h3>
+            {detail.length === 0 ? (
+              <p className="muted small">Ese día no tocaba ningún hábito ni hay registros.</p>
+            ) : (
+              <ul className="plain-list">
+                {detail.map((e) => (
+                  <li key={e.habit.id} className="detail-row">
+                    <span>
+                      {e.done ? '✓ ' : '○ '}
+                      {e.habit.name}
+                    </span>
+                    <small className="muted">
+                      {e.log ? `${e.log.amount.toLocaleString('es-ES')} ${e.habit.target.unit === 'veces' && e.log.amount === 1 ? 'vez' : e.habit.target.unit}` : 'sin registrar'}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button className="btn secondary" onClick={() => nav(`/habitos?dia=${selected}`)}>
+              Corregir este día
+            </button>
+          </div>
+        )}
+      </section>
     </>
   );
 }

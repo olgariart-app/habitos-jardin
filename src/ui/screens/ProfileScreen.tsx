@@ -19,6 +19,7 @@ import { isStandalone, pickTextFile, shareOrDownload } from '../../platform/file
 import { APP_VERSION, BUILD_TIME, refreshStatus, useAppStatus } from '../appStatus';
 import { Dialog } from '../components/Dialog';
 import { ScreenHeader } from './Placeholders';
+import { CategoriesCard } from '../components/CategoriesCard';
 
 const TABLE_LABELS: Record<string, string> = {
   categories: 'Categorías',
@@ -154,7 +155,19 @@ export function ProfileScreen() {
             onBlur={() => name !== s.settings.userName && void setSetting(db, 'userName', name.trim())}
           />
         </label>
+        <label className="field inline">
+          <span>La semana empieza el</span>
+          <select
+            value={s.settings.weekStartsOn}
+            onChange={(e) => void setSetting(db, 'weekStartsOn', Number(e.target.value) as 1 | 7)}
+          >
+            <option value={1}>lunes</option>
+            <option value={7}>domingo</option>
+          </select>
+        </label>
       </section>
+
+      <CategoriesCard />
 
       <section className="card" id="copias">
         <h2>Copias de seguridad</h2>

@@ -53,7 +53,10 @@ export function rangeStats(
   return { range, completed, evaluated, rate: pct(completed, evaluated), perHabit };
 }
 
-/** Evolución: cumplimiento de las últimas `count` semanas o meses (el más antiguo primero). */
+/**
+ * Evolución: cumplimiento de `count` semanas o meses seguidos que terminan en el que
+ * contiene `anchor` (por defecto, hoy). El más antiguo primero.
+ */
 export function evolution(
   habits: Habit[],
   logs: HabitLog[],
@@ -61,8 +64,9 @@ export function evolution(
   count: number,
   today: ISODate,
   weekStartsOn: WeekStart,
+  anchor: ISODate = today,
 ): RangeStats[] {
-  let r = kind === 'week' ? weekRange(today, weekStartsOn) : monthRange(today);
+  let r = kind === 'week' ? weekRange(anchor, weekStartsOn) : monthRange(anchor);
   const out: RangeStats[] = [];
   for (let i = 0; i < count; i++) {
     out.unshift(rangeStats(habits, logs, r, today, weekStartsOn));
@@ -87,13 +91,23 @@ export function dayDetail(habits: Habit[], logs: HabitLog[], day: ISODate): DayE
     .filter((e) => e.due || e.log);
 }
 
-/** Intensidad de cada día del mes para el calendario: hábitos hechos / hábitos que tocaban. */
-export function monthHeat(habits: Habit[], logs: HabitLog[], month: ISODate): Map<ISODate, { done: number; total: number }> {
-  const out = new Map<ISODate, { done: number; total: number }>();
+export type DayHeat = {
+  done: number; // hábitos que tocaban ese día y se hicieron
+  total: number; // hábitos que tocaban ese día (diarios o de días concretos)
+  other: number; // registros de hábitos semanales, mensuales o cada N días
+};
+
+/** Resumen de cada día del mes para el calendario. */
+export function monthHeat(habits: Habit[], logs: HabitLog[], month: ISODate): Map<ISODate, DayHeat> {
+  const out = new Map<ISODate, DayHeat>();
   const end = endOfMonth(month);
   for (let d = startOfMonth(month); compareDays(d, end) <= 0; d = addDays(d, 1)) {
     const entries = dayDetail(habits, logs, d);
-    out.set(d, { done: entries.filter((e) => e.done).length, total: entries.filter((e) => e.due).length });
+    out.set(d, {
+      done: entries.filter((e) => e.due && e.done).length,
+      total: entries.filter((e) => e.due).length,
+      other: entries.filter((e) => !e.due && e.log).length,
+    });
   }
   return out;
 }
