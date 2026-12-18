@@ -50,7 +50,16 @@ export function StatsScreen() {
   useEffect(() => {
     if (ready && goTo === 'constancia') document.getElementById('constancia')?.scrollIntoView({ block: 'start' });
   }, [ready, goTo]);
-  const heat = useMemo(() => (habits && logs ? monthHeat(habits, logs, calMonth) : null), [habits, logs, calMonth]);
+  // Filtro del calendario: todos los hábitos o los de una categoría ('' = todos, 'none' = sin categoría).
+  const [catFilter, setCatFilter] = useState('');
+  const calHabits = useMemo(
+    () =>
+      (habits ?? []).filter((h) =>
+        catFilter === '' ? true : catFilter === 'none' ? !h.categoryId || !(categories ?? []).some((c) => c.id === h.categoryId) : h.categoryId === catFilter,
+      ),
+    [habits, categories, catFilter],
+  );
+  const heat = useMemo(() => (logs ? monthHeat(calHabits, logs, calMonth) : null), [calHabits, logs, calMonth]);
 
   if (!data || !heat || !global || !habits || !logs) return null;
   const weeks = (k: number) => `${k} ${k === 1 ? 'semana' : 'semanas'}`;
@@ -61,7 +70,6 @@ export function StatsScreen() {
     if (compareDays(next, today) <= 0) setAnchor(next);
   };
   const prevName = kind === 'week' ? 'la semana anterior' : 'el mes anterior';
-  const colorOf = new Map((categories ?? []).map((c) => [c.id, c.color]));
 
   let comparison: string;
   if (current.rate === null || prev.rate === null) comparison = `No hay datos para comparar con ${prevName}.`;
@@ -79,12 +87,10 @@ export function StatsScreen() {
   const monthDays: ISODate[] = [];
   for (let d = first; compareDays(d, endOfMonth(calMonth)) <= 0; d = addDays(d, 1)) monthDays.push(d);
   const headers = ws === 1 ? WEEKDAY_SHORT : [WEEKDAY_SHORT[6], ...WEEKDAY_SHORT.slice(0, 6)];
-  const detail = selected ? dayDetail(habits, logs, selected) : [];
+  const detail = selected ? dayDetail(calHabits, logs, selected) : [];
+  const hasUncategorized = habits.some((h) => !h.categoryId || !(categories ?? []).some((c) => c.id === h.categoryId));
+  const usedCats = (categories ?? []).filter((c) => habits.some((h) => h.categoryId === c.id));
 
-  const perHabit = current.perHabit
-    .filter((p) => p.evaluated > 0)
-    .map((p) => ({ ...p, habit: habits.find((h) => h.id === p.habitId)! }))
-    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0));
 
   return (
     <>
@@ -132,6 +138,92 @@ export function StatsScreen() {
         {isCurrent && <p className="muted small">El periodo aún no ha terminado: lo que falta no cuenta como fallo.</p>}
       </section>
 
+      <section className="card">
+        <div className="period-nav small-nav">
+          <button aria-label="Mes anterior" onClick={() => setCalMonth(startOfMonth(addDays(calMonth, -1)))}>
+            ‹
+          </button>
+          <span>{cap(short(calMonth, { month: 'long', year: 'numeric' }))}</span>
+          <button
+            aria-label="Mes siguiente"
+            disabled={compareDays(endOfMonth(calMonth), today) >= 0}
+            onClick={() => setCalMonth(addDays(endOfMonth(calMonth), 1))}
+          >
+            ›
+          </button>
+        </div>
+        <div className="chips" role="radiogroup" aria-label="Mostrar en el calendario">
+          <button role="radio" aria-checked={catFilter === ''} className={`chip ${catFilter === '' ? 'on' : ''}`} onClick={() => setCatFilter('')}>
+            Todos
+          </button>
+          {usedCats.map((c) => (
+            <button key={c.id} role="radio" aria-checked={catFilter === c.id} className={`chip ${catFilter === c.id ? 'on' : ''}`} onClick={() => setCatFilter(c.id)}>
+              <i className="dot" style={{ background: c.color }} />
+              {c.name}
+            </button>
+          ))}
+          {hasUncategorized && (
+            <button role="radio" aria-checked={catFilter === 'none'} className={`chip ${catFilter === 'none' ? 'on' : ''}`} onClick={() => setCatFilter('none')}>
+              Sin categoría
+            </button>
+          )}
+        </div>
+        <div className="cal">
+          {headers.map((h) => (
+            <span key={h} className="cal-h">
+              {h}
+            </span>
+          ))}
+          {Array.from({ length: lead }, (_, i) => (
+            <span key={`x${i}`} />
+          ))}
+          {monthDays.map((d) => {
+            const v = heat.get(d)!;
+            const future = compareDays(d, today) > 0;
+            const level = v.total ? v.done / v.total : 0;
+            return (
+              <button
+                key={d}
+                disabled={future}
+                className={`cal-d ${selected === d ? 'sel' : ''} ${d === today ? 'today' : ''} ${v.total && level === 1 ? 'full' : ''}`}
+                style={v.done > 0 && !future ? { background: `color-mix(in srgb, var(--sage) ${Math.round(25 + level * 65)}%, var(--card))` } : undefined}
+                onClick={() => setSelected(selected === d ? null : d)}
+                aria-label={`${d}: ${v.done} de ${v.total}`}
+              >
+                {Number(d.slice(8))}
+              </button>
+            );
+          })}
+        </div>
+        <p className="muted small">Más verde = más hábitos del día hechos; en blanco, ninguno.</p>
+
+        {selected && (
+          <div className="day-detail">
+            <h3>{dayLabel(selected, today)}</h3>
+            {detail.length === 0 ? (
+              <p className="muted small">Ese día no tocaba ningún hábito ni hay registros.</p>
+            ) : (
+              <ul className="plain-list">
+                {detail.map((e) => (
+                  <li key={e.habit.id} className="detail-row">
+                    <span>
+                      {e.done ? '✓ ' : '○ '}
+                      {e.habit.name}
+                    </span>
+                    <small className="muted">
+                      {e.log ? `${e.log.amount.toLocaleString('es-ES')} ${e.habit.target.unit === 'veces' && e.log.amount === 1 ? 'vez' : e.habit.target.unit}` : 'sin registrar'}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button className="btn secondary" onClick={() => nav(`/habitos?dia=${selected}`)}>
+              Corregir este día
+            </button>
+          </div>
+        )}
+      </section>
+
       <section className="card" id="constancia">
         <h2>Constancia general</h2>
         <div className="stat-pair inner">
@@ -169,99 +261,6 @@ export function StatsScreen() {
           })}
         </div>
         {kind === 'week' && <p className="muted small">La línea marca el {GLOBAL_THRESHOLD}%: las semanas que la alcanzan cuentan para la racha.</p>}
-      </section>
-
-      {perHabit.length > 0 && (
-        <section className="card">
-          <h2>Por hábito</h2>
-          <ul className="per-habit">
-            {perHabit.map((p) => (
-              <li key={p.habitId}>
-                <span className="habit-name">
-                  {p.habit.categoryId && colorOf.get(p.habit.categoryId) && <i className="dot" style={{ background: colorOf.get(p.habit.categoryId!) }} />}
-                  {p.habit.name}
-                </span>
-                <span className="bar">
-                  <span style={{ width: `${p.rate ?? 0}%` }} />
-                </span>
-                <small className="muted">
-                  {p.completed} de {p.evaluated} · {p.rate}%
-                </small>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="card">
-        <div className="period-nav small-nav">
-          <button aria-label="Mes anterior" onClick={() => setCalMonth(startOfMonth(addDays(calMonth, -1)))}>
-            ‹
-          </button>
-          <span>{cap(short(calMonth, { month: 'long', year: 'numeric' }))}</span>
-          <button
-            aria-label="Mes siguiente"
-            disabled={compareDays(endOfMonth(calMonth), today) >= 0}
-            onClick={() => setCalMonth(addDays(endOfMonth(calMonth), 1))}
-          >
-            ›
-          </button>
-        </div>
-        <div className="cal">
-          {headers.map((h) => (
-            <span key={h} className="cal-h">
-              {h}
-            </span>
-          ))}
-          {Array.from({ length: lead }, (_, i) => (
-            <span key={`x${i}`} />
-          ))}
-          {monthDays.map((d) => {
-            const v = heat.get(d)!;
-            const future = compareDays(d, today) > 0;
-            const level = v.total ? v.done / v.total : 0;
-            return (
-              <button
-                key={d}
-                disabled={future}
-                className={`cal-d ${selected === d ? 'sel' : ''} ${d === today ? 'today' : ''} ${v.total && level === 1 ? 'full' : ''}`}
-                style={v.done > 0 && !future ? { background: `color-mix(in srgb, var(--sage) ${Math.round(25 + level * 65)}%, var(--card))` } : undefined}
-                onClick={() => setSelected(selected === d ? null : d)}
-                aria-label={`${d}: ${v.done} de ${v.total}${v.other ? `, ${v.other} más` : ''}`}
-              >
-                {Number(d.slice(8))}
-                {v.other > 0 && <i className="cal-dot" />}
-              </button>
-            );
-          })}
-        </div>
-        <p className="muted small">Más verde = más hábitos del día hechos; en blanco, ninguno. El punto indica registros de hábitos semanales, mensuales o cada N días.</p>
-
-        {selected && (
-          <div className="day-detail">
-            <h3>{dayLabel(selected, today)}</h3>
-            {detail.length === 0 ? (
-              <p className="muted small">Ese día no tocaba ningún hábito ni hay registros.</p>
-            ) : (
-              <ul className="plain-list">
-                {detail.map((e) => (
-                  <li key={e.habit.id} className="detail-row">
-                    <span>
-                      {e.done ? '✓ ' : '○ '}
-                      {e.habit.name}
-                    </span>
-                    <small className="muted">
-                      {e.log ? `${e.log.amount.toLocaleString('es-ES')} ${e.habit.target.unit === 'veces' && e.log.amount === 1 ? 'vez' : e.habit.target.unit}` : 'sin registrar'}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button className="btn secondary" onClick={() => nav(`/habitos?dia=${selected}`)}>
-              Corregir este día
-            </button>
-          </div>
-        )}
       </section>
     </>
   );
