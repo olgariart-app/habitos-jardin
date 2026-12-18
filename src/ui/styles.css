@@ -1651,3 +1651,18 @@ h3.sub {
   font-size: 14px;
   color: var(--muted);
 }
+
+/* Contador − cantidad +: el número centrado entre los dos botones */
+.stepper button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.stepper .qty {
+  min-width: 56px;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 0 4px;
+}

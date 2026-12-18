@@ -7,6 +7,7 @@ import { WEEKDAY_SHORT, describeFrequency } from '../../core/habits/describe';
 import { getDB } from '../../data/db';
 import { ensureDefaultCategories } from '../../data/upgradeService';
 import { useAppStatus } from '../appStatus';
+import { NumInput } from '../components/NumInput';
 import { createCategory, createHabit, updateHabit, useCategories, useHabits, validateHabit, type HabitInput } from '../../data/habitsRepo';
 
 type Kind = Frequency['kind'];
@@ -209,7 +210,7 @@ export function HabitFormScreen() {
             <label className="field inline">
               <span>Días que quieres realizarlo</span>
               <span className="num-with">
-                <input type="number" inputMode="numeric" min={1} max={7} value={n} onChange={(e) => setN(Number(e.target.value))} className="num" />
+                <NumInput min={1} max={7} value={n} onChange={setN} className="num" aria-label="Días que quieres realizarlo" />
                 <small>por semana</small>
               </span>
             </label>
@@ -220,7 +221,7 @@ export function HabitFormScreen() {
           <label className="field inline">
             <span>Objetivo mensual</span>
             <span className="num-with">
-              <input type="number" inputMode="numeric" min={1} value={n} onChange={(e) => setN(Number(e.target.value))} className="num" />
+              <NumInput min={1} value={n} onChange={setN} className="num" aria-label="Veces al mes" />
               <small>veces al mes</small>
             </span>
           </label>
@@ -230,7 +231,7 @@ export function HabitFormScreen() {
             <span>Intervalo entre repeticiones</span>
             <span className="num-with">
               <small>cada</small>
-              <input type="number" inputMode="numeric" min={2} value={n} onChange={(e) => setN(Number(e.target.value))} className="num" />
+              <NumInput min={2} value={n} onChange={setN} className="num" aria-label="Intervalo en días" />
               <small>días</small>
             </span>
           </label>
@@ -245,7 +246,7 @@ export function HabitFormScreen() {
         <label className="field inline">
           <span>{amountLabel}</span>
           <span className="amount">
-            <input type="number" inputMode="decimal" min={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="num" aria-label={amountLabel} />
+            <NumInput decimal min={1} value={amount} onChange={setAmount} className="num" aria-label={amountLabel} />
             <select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Unidad">
               {UNITS.map((u) => (
                 <option key={u}>{u}</option>
