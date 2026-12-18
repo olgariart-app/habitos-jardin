@@ -14,7 +14,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: false, // se registra en src/platform/updates.ts para buscar versiones nuevas al volver a la app
       includeAssets: ['icons/apple-touch-icon.png'],
       manifest: {
         name: 'Hábitos y jardín',
@@ -36,6 +36,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,glb,webmanifest}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],
