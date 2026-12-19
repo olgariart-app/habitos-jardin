@@ -32,7 +32,7 @@ export function MonthDots({
   const title = new Date(`${first}T12:00:00`).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 
   return (
-    <div className="mdots">
+    <div className="mdots card">
       <div className="mdots-nav">
         <button aria-label="Mes anterior" onClick={() => onMonth(addDays(first, -1))}>
           ‹

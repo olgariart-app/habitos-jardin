@@ -2097,3 +2097,7 @@ h3.sub {
   font-size: 14px;
   color: var(--muted);
 }
+.mdots.card {
+  margin: 0 0 14px;
+  padding: 8px 10px 10px;
+}
