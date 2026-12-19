@@ -1915,3 +1915,134 @@ h3.sub {
   background: var(--card);
   border-color: var(--line);
 }
+
+/* Hábitos: cabecera con botón +, calendario de círculos y progreso del día */
+.screen-header.with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.add-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--terracotta);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+}
+.add-btn:active {
+  transform: scale(0.95);
+}
+.mdots {
+  margin: 0 4px 10px;
+}
+.mdots-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.mdots-nav button {
+  width: 36px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mdots-nav button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.mdots-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 2px;
+}
+.mdots-h {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+.mdot {
+  height: 32px;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.mdot i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.mdot .lv-none {
+  background: #e7e1d6;
+}
+.mdot .lv-1 {
+  background: color-mix(in srgb, var(--sage) 32%, var(--bg));
+}
+.mdot .lv-2 {
+  background: color-mix(in srgb, var(--sage) 68%, var(--bg));
+}
+.mdot .lv-3 {
+  background: color-mix(in srgb, var(--sage) 100%, #2f4a2a 22%);
+}
+.mdot:disabled {
+  cursor: default;
+}
+.mdot:disabled i {
+  opacity: 0.4;
+}
+.mdot.today i {
+  box-shadow: inset 0 0 0 2px var(--terracotta);
+}
+.mdot.sel i {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.day-progress {
+  margin: 0 4px 14px;
+  display: grid;
+  gap: 6px;
+}
+.day-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 17px;
+}
+.day-progress-pct {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.thin-bar {
+  display: block;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.thin-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sage);
+  transition: width 0.25s ease;
+}

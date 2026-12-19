@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 
-export function ScreenHeader({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+export function ScreenHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="screen-header">
-      <h1>{title}</h1>
-      {subtitle && <p>{subtitle}</p>}
+    <header className={`screen-header ${action ? 'with-action' : ''}`}>
+      <div>
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      {action}
     </header>
   );
 }

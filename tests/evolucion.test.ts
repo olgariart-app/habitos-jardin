@@ -1,7 +1,7 @@
 // Reglas de la pantalla Evolución: resumen por tipo de objetivo, actividad del día y tonos del calendario.
 import { describe, expect, it } from 'vitest';
 import type { Habit, HabitLog } from '../src/core/types';
-import { dayActivity, heatLevel, monthRange, periodSummary, weekRange } from '../src/core/habits/stats';
+import { dailyCompletion, dayActivity, dotLevel, heatLevel, monthRange, periodSummary, weekRange } from '../src/core/habits/stats';
 
 const habit = (over: Partial<Habit> & Pick<Habit, 'frequency'>): Habit => ({
   id: 'h',
@@ -107,5 +107,21 @@ describe('actividad del día (calendario)', () => {
 describe('tonos del calendario', () => {
   it('0 %, 1–33, 34–66, 67–99 y 100 %', () => {
     expect([null, 0, 1, 33, 34, 66, 67, 99, 100].map(heatLevel)).toEqual([null, 0, 1, 1, 2, 2, 3, 3, 4]);
+  });
+});
+
+describe('calendario de Hábitos (solo hábitos diarios)', () => {
+  const daily = (id: string) => habit({ id, name: id, frequency: { kind: 'daily' } });
+  const gym = habit({ id: 'g', frequency: { kind: 'daysPerWeek', days: 3 } });
+  it('3 de 4 hábitos diarios = 75 %, sin contar las sesiones semanales', () => {
+    const hs = [daily('a'), daily('b'), daily('c'), daily('d'), gym];
+    const logs = ['a', 'b', 'c', 'g'].map((id) => log('2026-12-09', 1, id));
+    expect(dailyCompletion(hs, logs, '2026-12-09', TODAY, 1)).toEqual({ done: 3, total: 4, rate: 75 });
+  });
+  it('sin hábitos diarios programados: neutro, no 0 %', () => {
+    expect(dailyCompletion([gym], [log('2026-12-09', 1, 'g')], '2026-12-09', TODAY, 1).rate).toBeNull();
+  });
+  it('tonos: gris, claro 1–49, medio 50–99, oscuro 100', () => {
+    expect([null, 0, 1, 49, 50, 99, 100].map(dotLevel)).toEqual(['none', 'none', 1, 1, 2, 2, 3]);
   });
 });

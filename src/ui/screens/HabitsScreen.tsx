@@ -1,15 +1,14 @@
-// Pantalla principal: los hábitos del día, marcar rápido y progreso.
+// Pantalla principal: calendario mensual de constancia, progreso del día y hábitos para registrar.
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { Habit, HabitLog, ISODate } from '../../core/types';
-import { addDays, compareDays, localDay, startOfWeek } from '../../core/habits/dates';
+import { addDays, compareDays, localDay } from '../../core/habits/dates';
 import { habitOn, isActiveOn, isDayBased, isDueOn, progressOn, type PeriodProgress } from '../../core/habits/progress';
 import { describeFrequency, describeProgress } from '../../core/habits/describe';
 import { useCategories, useHabits, useLogs } from '../../data/habitsRepo';
 import { LogControl } from '../components/LogControl';
-import { WeekStrip } from '../components/WeekStrip';
-import { DayProgressCard, IconInterval, IconMonth, IconWeek, PeriodCard, StreakCard } from '../components/ProgressCards';
-import { globalStreaks } from '../../core/habits/streaks';
+import { MonthDots } from '../components/MonthDots';
+import { dailyCompletion } from '../../core/habits/stats';
 import { useAppStatus } from '../appStatus';
 import { ScreenHeader } from './Placeholders';
 
@@ -58,8 +57,8 @@ export function HabitsScreen() {
   const [day, setDay] = useState<ISODate>(asked && /^\d{4}-\d\d-\d\d$/.test(asked) && compareDays(asked, today) <= 0 ? asked : today);
 
   const [open, setOpen] = useState<Record<SectionKey, boolean>>({ daily: true, periodic: false, done: false });
-  // Racha global a fecha de hoy, con el mismo cálculo que Evolución.
-  const global = useMemo(() => (habits && logs ? globalStreaks(habits, logs, today, settings.weekStartsOn) : null), [habits, logs, today, settings.weekStartsOn]);
+  // Mes que se ve en el calendario: al entrar, el del día seleccionado (hoy por defecto).
+  const [month, setMonth] = useState<ISODate>(day);
   const colorOf = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c.color])), [categories]);
 
   const rows = useMemo(() => {
@@ -78,33 +77,11 @@ export function HabitsScreen() {
 
   const isDone = (r: (typeof rows)[number]) => r.progress.state === 'cumplido';
   const dayBased = rows.filter((r) => isDayBased(r.habit.frequency));
-  const doneDay = dayBased.filter(isDone).length;
   const done = rows.filter(isDone);
   const pendingDaily = dayBased.filter((r) => !isDone(r));
   const periodic = rows.filter((r) => !isDayBased(r.habit.frequency));
-  // Cada hábito es un solo objetivo de su periodo (semana, mes o bloque de N días).
-  const kindOf = (r: (typeof rows)[number]) => r.habit.frequency.kind;
-  const weekly = periodic.filter((r) => kindOf(r) === 'daysPerWeek' || kindOf(r) === 'timesPerWeek');
-  const monthly = periodic.filter((r) => kindOf(r) === 'timesPerMonth');
-  const interval = periodic.filter((r) => kindOf(r) === 'everyNDays');
-  const summarize = (list: typeof rows) => ({
-    done: list.filter(isDone).length,
-    total: list.length,
-    // Avance real hacia los objetivos: 2 de 4 libros = 50 %.
-    pct: list.length ? Math.round((list.reduce((sum, r) => sum + Math.min(1, r.progress.goal ? r.progress.value / r.progress.goal : 0), 0) / list.length) * 100) : 0,
-  });
-  const ws = settings.weekStartsOn;
-  const weekTitle =
-    startOfWeek(day, ws) === startOfWeek(today, ws)
-      ? 'Esta semana'
-      : `Semana del ${new Date(`${startOfWeek(day, ws)}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`;
-  const monthTitle =
-    day.slice(0, 7) === today.slice(0, 7)
-      ? 'Este mes'
-      : (() => {
-          const m = new Date(`${day}T12:00:00`).toLocaleDateString('es-ES', { month: 'long' });
-          return m.charAt(0).toUpperCase() + m.slice(1);
-        })();
+  // Progreso del día: solo los hábitos diarios que tocaban, igual que los círculos del calendario.
+  const dayProgress = dailyCompletion(habits, logs, day, today, settings.weekStartsOn);
   const pendingPeriodic = periodic.filter((r) => !isDone(r));
   const section = (key: SectionKey, title: string, count: string, list: typeof rows, empty: string) => (
     <section className={`habit-section fold ${open[key] ? 'open' : ''}`}>
@@ -131,33 +108,47 @@ export function HabitsScreen() {
 
   return (
     <>
-      <ScreenHeader title="Hábitos" subtitle={dayTitle(day, today)} />
-
-      <WeekStrip day={day} today={today} weekStartsOn={settings.weekStartsOn} habits={habits!} logs={logs!} onSelect={setDay} />
-      {day !== today && (
-        <p className="center back-today">
-          <button className="btn link" onClick={() => setDay(today)}>
-            Volver a hoy
+      <ScreenHeader
+        title="Hábitos"
+        action={
+          <button className="add-btn" onClick={() => nav('/habitos/nuevo')} aria-label="Nuevo hábito">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
           </button>
-        </p>
-      )}
+        }
+      />
 
-      {habits && habits.filter((h) => !h.archivedAt).length === 0 ? (
+      <MonthDots
+        month={month}
+        day={day}
+        today={today}
+        weekStartsOn={settings.weekStartsOn}
+        habits={habits}
+        logs={logs}
+        onMonth={setMonth}
+        onSelect={setDay}
+      />
+
+      <div className="day-progress" aria-label="Progreso del día">
+        <div className="day-progress-head">
+          <strong>{dayTitle(day, today)}</strong>
+          {dayProgress.rate !== null && <span className="day-progress-pct">{dayProgress.rate}%</span>}
+        </div>
+        <span className="thin-bar">
+          <span style={{ width: `${dayProgress.rate ?? 0}%` }} />
+        </span>
+        <small className="muted">
+          {dayProgress.total === 0
+            ? 'Sin hábitos diarios programados'
+            : `${dayProgress.done} de ${dayProgress.total} ${dayProgress.total === 1 ? 'hábito completado' : 'hábitos completados'}`}
+        </small>
+      </div>
+
+      {habits.filter((h) => !h.archivedAt).length === 0 && (
         <section className="card empty">
-          <p>Todavía no tienes hábitos. Crea el primero con el botón de abajo.</p>
+          <p>Todavía no tienes hábitos. Crea el primero con el botón +.</p>
         </section>
-      ) : (
-        <>
-          <DayProgressCard done={doneDay} total={dayBased.length} isToday={day === today} />
-          <div className="period-cards">
-            <PeriodCard icon={<IconWeek />} title={weekTitle} {...summarize(weekly)} noun="objetivos semanales" empty="Sin objetivos semanales." />
-            <PeriodCard icon={<IconMonth />} title={monthTitle} {...summarize(monthly)} noun="objetivos mensuales" empty="Sin objetivos mensuales." />
-            {interval.length > 0 && (
-              <PeriodCard icon={<IconInterval />} title="Cada X días" {...summarize(interval)} noun="en su bloque" empty="" />
-            )}
-          </div>
-          {global && <StreakCard streaks={global} onOpen={() => nav('/evolucion?ver=constancia')} />}
-        </>
       )}
 
       {rows.length > 0 && section('daily', 'Diarios', `${pendingDaily.length} ${pendingDaily.length === 1 ? 'pendiente' : 'pendientes'}`, pendingDaily, 'Nada pendiente del día.')}
@@ -178,9 +169,6 @@ export function HabitsScreen() {
         </Link>
       </p>
 
-      <button className="fab" onClick={() => nav('/habitos/nuevo')} aria-label="Nuevo hábito">
-        + Nuevo hábito
-      </button>
     </>
   );
 }

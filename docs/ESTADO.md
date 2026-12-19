@@ -82,6 +82,15 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Detalle del día (cantidades y «sesión 2 de 3 esa semana») | Probada | Hoy seleccionado por defecto; «Corregir este día» |
 | Gráfica «Últimas semanas» | Quitada | Se mantiene la tarjeta Constancia general |
 
+## Hábitos más compacto (19 de diciembre)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Calendario mensual de círculos (sin números) con navegación entre meses | Probada | Solo hábitos diarios: oscuro 100 %, medio 50–99 %, claro 1–49 %, gris sin registros u objetivos; futuros atenuados |
+| Progreso del día integrado: fecha, %, barra fina y «X de Y hábitos completados» | Probada | Sin hábitos diarios: estado neutro, no 0 % |
+| Quitadas las tarjetas de semana, mes, racha y la tira semanal | Probada | La racha sigue en Evolución |
+| Botón «+» terracota junto al título (sustituye al botón flotante) | Probada | Abre el formulario de siempre |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |

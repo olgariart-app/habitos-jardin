@@ -256,3 +256,29 @@ export function heatLevel(rate: number | null): 0 | 1 | 2 | 3 | 4 | null {
   if (rate >= 34) return 2;
   return 1;
 }
+
+// --- Hábitos: cumplimiento diario del calendario mensual -----------------------------
+
+/**
+ * Cumplimiento de un día contando solo los hábitos diarios que tocaban (cada día o días
+ * concretos). No mezcla objetivos semanales ni mensuales. `rate` null = sin objetivos ese día.
+ */
+export function dailyCompletion(
+  habits: Habit[],
+  logs: HabitLog[],
+  day: ISODate,
+  today: ISODate,
+  weekStartsOn: WeekStart,
+): { done: number; total: number; rate: number | null } {
+  const due = dayActivity(habits, logs, day, today, weekStartsOn).items.filter((i) => i.type === 'due');
+  const done = due.filter((i) => i.done).length;
+  return { done, total: due.length, rate: pct(done, due.length) };
+}
+
+/** Tono del círculo: 'none' gris neutro (sin objetivos o sin registros), 1 claro (1–49), 2 medio (50–99), 3 oscuro (100). */
+export function dotLevel(rate: number | null): 'none' | 1 | 2 | 3 {
+  if (rate === null || rate === 0) return 'none';
+  if (rate >= 100) return 3;
+  if (rate >= 50) return 2;
+  return 1;
+}
