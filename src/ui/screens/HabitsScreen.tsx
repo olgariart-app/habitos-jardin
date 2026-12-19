@@ -20,6 +20,24 @@ function dayTitle(day: ISODate, today: ISODate) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** Fecha seleccionada en grande: número del día, mes y, debajo, día de la semana y año. */
+function DateHero({ day }: { day: ISODate }) {
+  const d = new Date(`${day}T12:00:00`);
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  return (
+    <div className="date-hero" aria-label={d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
+      <strong className="date-hero-num">{d.getDate()}</strong>
+      <span className="date-hero-sep" aria-hidden="true" />
+      <span className="date-hero-text">
+        <span className="date-hero-month">{cap(d.toLocaleDateString('es-ES', { month: 'long' }))}</span>
+        <small>
+          {cap(d.toLocaleDateString('es-ES', { weekday: 'long' }))}, {d.getFullYear()}
+        </small>
+      </span>
+    </div>
+  );
+}
+
 function HabitRow({ habit, log, progress, day, color }: { habit: Habit; log?: HabitLog; progress: PeriodProgress; day: ISODate; color?: string }) {
   const pct = Math.min(100, progress.goal ? (progress.value / progress.goal) * 100 : 0);
   return (
@@ -109,6 +127,7 @@ export function HabitsScreen() {
   return (
     <>
       <ScreenHeader title="Hábitos" />
+      <DateHero day={day} />
 
       <MonthDots
         month={month}
