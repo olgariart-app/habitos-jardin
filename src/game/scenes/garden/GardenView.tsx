@@ -8,36 +8,13 @@
 // parcelas son superficies simples dibujadas aquí con los materiales de casa.glb.
 import { memo, useEffect, useMemo } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import {
-  BufferGeometry,
-  CircleGeometry,
-  Color,
-  Euler,
-  InstancedMesh,
-  Matrix4,
-  MeshStandardMaterial,
-  PlaneGeometry,
-  Quaternion,
-  ShaderChunk,
-  Vector3,
-  type Material,
-  type Mesh,
-  type Object3D,
-} from 'three';
-import {
-  DECOR,
-  DETAILS,
-  GARDEN_PLOTS,
-  GARDEN_SIZE,
-  HOUSE,
-  PATH_SEGMENTS,
-  PLANTS,
-  PLOT_D,
-  PLOT_W,
-} from '../../../core/game/catalog/garden';
+import { CircleGeometry, Color, MeshStandardMaterial, PlaneGeometry, type Material, type Object3D } from 'three';
+import { DECOR, DETAILS, GARDEN_PLOTS, GARDEN_SIZE, HOUSE, PATH_SEGMENTS, PLANTS, PLOT_D, PLOT_W } from '../../../core/game/catalog/garden';
 import { isGesturing } from '../../camera/gestures';
 import { useModel } from '../../engine/assets';
 import type { SceneViewProps } from '../registry';
+import { Forest, forestPreview } from './Forest';
+import { groupBy, Pieces, sampleMaterial, tiled, type Placement } from './pieces';
 
 export const NATURE_MODEL_URL = `${import.meta.env.BASE_URL}models/naturaleza.glb`;
 export const HOUSE_MODEL_URL = `${import.meta.env.BASE_URL}models/casa.glb`;
@@ -46,8 +23,6 @@ export const HOUSE_MODEL_URL = `${import.meta.env.BASE_URL}models/casa.glb`;
 const GRASS_TILE = 2.6;
 const PATH_TILE = 1.6;
 const PATH_WIDTH = 1.1;
-
-type Placement = { x: number; z: number; rot?: number; scale?: number };
 
 function Lights() {
   return (
@@ -69,29 +44,16 @@ function Lights() {
   );
 }
 
-/** Material de una pieza de muestra de casa.glb (césped o camino), o null si falta. */
-function sampleMaterial(lib: Object3D | null, name: string): Material | null {
-  let m: Material | null = null;
-  lib?.getObjectByName(name)?.traverse((o) => {
-    if ((o as Mesh).isMesh && !m) m = (o as Mesh).material as Material;
-  });
-  return m;
-}
-
-/** Escala las coordenadas de textura para que la textura se repita cada `tile` metros. */
-function tiled<T extends BufferGeometry>(g: T, sx: number, sy: number, tile: number): T {
-  const uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * sx) / tile, (uv.getY(i) * sy) / tile);
-  return g;
-}
-
-const Ground = memo(function Ground({ grass, path }: { grass: Material | null; path: Material | null }) {
+const Ground = memo(function Ground({ grass, path, island }: { grass: Material | null; path: Material | null; island: boolean }) {
   const geos = useMemo(() => {
     const size = GARDEN_SIZE + 0.4;
     const ground = tiled(new PlaneGeometry(size, size), size, size, GRASS_TILE);
     const segs = PATH_SEGMENTS.map((s) => {
       const len = Math.hypot(s.to.x - s.from.x, s.to.z - s.from.z);
-      return { s, geo: tiled(new PlaneGeometry(PATH_WIDTH, len), PATH_WIDTH, len, PATH_TILE) };
+      return {
+        s,
+        geo: tiled(new PlaneGeometry(PATH_WIDTH, len), PATH_WIDTH, len, PATH_TILE),
+      };
     });
     const joint = tiled(new CircleGeometry(PATH_WIDTH / 2, 24), PATH_WIDTH, PATH_WIDTH, PATH_TILE);
     return { ground, segs, joint };
@@ -112,19 +74,29 @@ const Ground = memo(function Ground({ grass, path }: { grass: Material | null; p
       <mesh geometry={geos.ground} rotation-x={-Math.PI / 2} receiveShadow name="suelo">
         {grassMat}
       </mesh>
-      <mesh position={[0, -0.36, 0]}>
-        <boxGeometry args={[GARDEN_SIZE + 0.4, 0.64, GARDEN_SIZE + 0.4]} />
-        <meshStandardMaterial color="#8f633f" roughness={1} />
-      </mesh>
-      <mesh position={[0, -0.045, 0]}>
-        <boxGeometry args={[GARDEN_SIZE + 0.46, 0.08, GARDEN_SIZE + 0.46]} />
-        <meshStandardMaterial color="#7fae4c" roughness={1} />
-      </mesh>
+      {island && (
+        <>
+          <mesh position={[0, -0.36, 0]}>
+            <boxGeometry args={[GARDEN_SIZE + 0.4, 0.64, GARDEN_SIZE + 0.4]} />
+            <meshStandardMaterial color="#8f633f" roughness={1} />
+          </mesh>
+          <mesh position={[0, -0.045, 0]}>
+            <boxGeometry args={[GARDEN_SIZE + 0.46, 0.08, GARDEN_SIZE + 0.46]} />
+            <meshStandardMaterial color="#7fae4c" roughness={1} />
+          </mesh>
+        </>
+      )}
       {/* Camino de tierra con las uniones redondeadas. */}
       {geos.segs.map(({ s, geo }, i) => {
         const angle = Math.atan2(s.to.x - s.from.x, s.to.z - s.from.z);
         return (
-          <mesh key={i} geometry={geo} position={[(s.from.x + s.to.x) / 2, 0.006 + i * 0.001, (s.from.z + s.to.z) / 2]} rotation={[-Math.PI / 2, 0, angle]} receiveShadow>
+          <mesh
+            key={i}
+            geometry={geo}
+            position={[(s.from.x + s.to.x) / 2, 0.006 + i * 0.001, (s.from.z + s.to.z) / 2]}
+            rotation={[-Math.PI / 2, 0, angle]}
+            receiveShadow
+          >
             {pathMat()}
           </mesh>
         );
@@ -140,85 +112,32 @@ const Ground = memo(function Ground({ grass, path }: { grass: Material | null; p
   );
 });
 
-// Hojas: el paquete de vegetación las ilumina como un volumen (normales hacia fuera). Three
-// invierte la normal en la cara de atrás de las hojas de doble cara; aquí se evita para que
-// las copas no se vean oscuras y con «ruido».
-const FOLIAGE_PATCHED = new WeakSet<Material>();
-function patchFoliage(m: Material) {
-  if (FOLIAGE_PATCHED.has(m) || !m.name.startsWith('hojas-')) return;
-  FOLIAGE_PATCHED.add(m);
-  m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_begin>',
-      ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''),
-    );
-  };
-  m.customProgramCacheKey = () => 'hojas';
-  m.needsUpdate = true;
-}
-
-const tmp = { m: new Matrix4(), q: new Quaternion(), e: new Euler(), p: new Vector3(), s: new Vector3() };
-
-/** Dibuja una pieza de una biblioteca en varios sitios con una sola llamada por material. */
-function Pieces({ lib, name, items, shadow = true }: { lib: Object3D; name: string; items: Placement[]; shadow?: boolean }) {
-  const meshes = useMemo(() => {
-    const src = lib.getObjectByName(name);
-    if (!src || !items.length) return [];
-    const out: InstancedMesh[] = [];
-    // Las piezas están en el origen de su biblioteca; se conserva su propia transformación
-    // (escala, compresión), solo se quita la de la raíz de la biblioteca.
-    src.updateWorldMatrix(true, true);
-    const toPiece = new Matrix4().copy(src.parent?.matrixWorld ?? new Matrix4()).invert();
-    src.traverse((o) => {
-      const m = o as Mesh;
-      if (!m.isMesh) return;
-      const local = new Matrix4().multiplyMatrices(toPiece, m.matrixWorld); // forma dentro de la pieza
-      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) patchFoliage(mat);
-      const im = new InstancedMesh(m.geometry, m.material, items.length);
-      im.name = name;
-      items.forEach((it, i) => {
-        const sc = it.scale ?? 1;
-        tmp.m.compose(tmp.p.set(it.x, 0, it.z), tmp.q.setFromEuler(tmp.e.set(0, it.rot ?? 0, 0)), tmp.s.set(sc, sc, sc));
-        tmp.m.multiply(local);
-        im.setMatrixAt(i, tmp.m);
-      });
-      im.instanceMatrix.needsUpdate = true;
-      im.castShadow = shadow;
-      im.computeBoundingSphere();
-      out.push(im);
-    });
-    return out;
-  }, [lib, name, items, shadow]);
-  return (
-    <>
-      {meshes.map((m, i) => (
-        // La geometría y los materiales son del modelo compartido: los libera assets.ts.
-        <primitive key={i} object={m} dispose={null} />
-      ))}
-    </>
-  );
-}
-
 // Colocación de cada pieza, calculada una vez a partir de los datos.
-function groupBy(list: { piece: string; at: Placement }[]): [string, Placement[]][] {
-  const map = new Map<string, Placement[]>();
-  for (const { piece, at } of list) {
-    if (!map.has(piece)) map.set(piece, []);
-    map.get(piece)!.push(at);
-  }
-  return [...map];
-}
-
 const NATURE_PLACEMENTS = groupBy([
-  ...PLANTS.map((p) => ({ piece: p.kind, at: { x: p.center.x, z: p.center.z, rot: p.rot, scale: p.scale } })),
-  ...DECOR.filter((d) => d.kind === 'roca' || d.kind === 'roca-b').map((d) => ({ piece: d.kind, at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale } })),
-  ...DETAILS.map((d) => ({ piece: d.kind, at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale } })),
+  ...PLANTS.map((p) => ({
+    piece: p.kind,
+    at: { x: p.center.x, z: p.center.z, rot: p.rot, scale: p.scale },
+  })),
+  ...DECOR.filter((d) => d.kind === 'roca' || d.kind === 'roca-b').map((d) => ({
+    piece: d.kind,
+    at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale },
+  })),
+  ...DETAILS.map((d) => ({
+    piece: d.kind,
+    at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale },
+  })),
 ]);
 
 const HOUSE_PLACEMENTS = groupBy([
   { piece: 'casa', at: { x: HOUSE.center.x, z: HOUSE.center.z } },
-  ...GARDEN_PLOTS.map((p) => ({ piece: 'bancal', at: { x: p.center.x, z: p.center.z } })),
-  ...DECOR.filter((d) => d.kind === 'farola' || d.kind === 'maceta').map((d) => ({ piece: d.kind, at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale } })),
+  ...GARDEN_PLOTS.map((p) => ({
+    piece: 'bancal',
+    at: { x: p.center.x, z: p.center.z },
+  })),
+  ...DECOR.filter((d) => d.kind === 'farola' || d.kind === 'maceta').map((d) => ({
+    piece: d.kind,
+    at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale },
+  })),
 ]);
 
 // Piezas pequeñas que no proyectan sombra (se ahorra trabajo en el móvil).
@@ -295,11 +214,13 @@ export default function GardenView({ onTap, highlight }: SceneViewProps) {
     if (nature || house) invalidate();
   }, [nature, house, invalidate]);
   const grass = useMemo(() => sampleMaterial(house, 'muestra-cesped'), [house]);
+  const forest = useMemo(forestPreview, []);
   const path = useMemo(() => sampleMaterial(house, 'muestra-camino'), [house]);
   return (
     <>
       <Lights />
-      <Ground grass={grass} path={path} />
+      <Ground grass={grass} path={path} island={!forest} />
+      {forest && <Forest lib={nature} grass={grass} />}
       {nature && (
         <group name="naturaleza">
           <Library lib={nature} placements={NATURE_PLACEMENTS} />

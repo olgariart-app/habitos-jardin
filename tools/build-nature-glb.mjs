@@ -26,6 +26,10 @@ const PIECES = [
   { name: 'arbol', src: 'CommonTree_1', fit: 'h', size: 3.0, leaf: ['#5f9a3c', '#a9d16a'] },
   { name: 'arbol-b', src: 'CommonTree_2', fit: 'h', size: 2.7, leaf: ['#5d8f35', '#b4d36c'] },
   { name: 'pino', src: 'Pine_2', fit: 'h', size: 3.3, leaf: ['#2f6e43', '#6fae62'] },
+  // Versiones más ligeras para el bosque de alrededor (muchas copias, sin sombra).
+  { name: 'arbol-c', src: 'CommonTree_5', fit: 'h', size: 3.2, leaf: ['#567f33', '#9cc25e'] },
+  { name: 'pino-b', src: 'Pine_5', fit: 'h', size: 3.6, leaf: ['#2c6340', '#5f9e5a'] },
+  { name: 'seta', src: 'Mushroom_Common', fit: 'h', size: 0.22 },
   { name: 'arbusto', src: 'Bush_Common', fit: 'h', size: 0.75, leaf: ['#4f8a38', '#93c25c'] },
   { name: 'arbusto-flor', src: 'Bush_Common_Flowers', fit: 'h', size: 0.7, leaf: ['#5a933d', '#a2cb66'] },
   { name: 'flores-a', src: 'Flower_3_Group', fit: 'h', size: 0.45 },

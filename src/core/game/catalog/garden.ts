@@ -74,7 +74,6 @@ export const DECOR: Decor[] = [
   { kind: 'roca', center: { x: 5.3, z: -2.9 }, rot: 0.4 },
   { kind: 'roca-b', center: { x: -1.4, z: 3.0 }, rot: 2.2 },
   { kind: 'roca', center: { x: 6.1, z: 5.1 }, rot: 3.1, scale: 0.75 },
-  { kind: 'farola', center: { x: -2.7, z: 1.0 } },
 ];
 
 // Camino de tierra (solo visual): de la entrada a la puerta de la casa y a las parcelas.

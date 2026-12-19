@@ -127,6 +127,14 @@ Solo cambia la parte visual, con el estilo acogedor aprobado a partir de la imag
 | Modelos | Hecho | Una biblioteca GLB original (public/models/jardin.glb, 223 KB) generada con tools/make-garden-glb.mjs; piezas repetidas dibujadas de una vez |
 | Rendimiento | Probado | Misma luz y una sola sombra, sin texturas, dibujo bajo demanda, carga diferida y liberación al salir; pendiente de validar en el iPhone de Olga |
 
+## Versión de prueba: bosque alrededor (20 de diciembre, versión 0.7.1)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Farola quitada del jardín | Hecho | |
+| Bosque alrededor del jardín (solo visual), en pantalla completa | Prueba | Solo con el enlace `…/#/mundo?bosque`; la versión normal no cambia |
+| El personaje no sale del cuadrado desbloqueado | Probado | Tocar el bosque no da órdenes; la zona de paseo no cambia |
+
 ## Dirección artística del juego y jardín inicial (20 de diciembre, versión 0.7.0)
 
 Solo cambia la parte visual. La lógica, los datos, las copias de seguridad, la cámara, el movimiento y el personaje no cambian.
