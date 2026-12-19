@@ -89,7 +89,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Calendario mensual de círculos (sin números) con navegación entre meses | Probada | Solo hábitos diarios: oscuro 100 %, medio 50–99 %, claro 1–49 %, gris sin registros u objetivos; futuros atenuados |
 | Progreso del día integrado: fecha, %, barra fina y «X de Y hábitos completados» | Probada | Sin hábitos diarios: estado neutro, no 0 % |
 | Quitadas las tarjetas de semana, mes, racha y la tira semanal | Probada | La racha sigue en Evolución |
-| Botón «+» terracota junto al título (sustituye al botón flotante) | Probada | Abre el formulario de siempre |
+| Botón «+» redondo terracota, flotante abajo a la derecha | Probada | Abre el formulario de siempre; deja espacio al final para no tapar el último hábito |
 
 ## Fases 4 a 6
 

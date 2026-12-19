@@ -108,16 +108,7 @@ export function HabitsScreen() {
 
   return (
     <>
-      <ScreenHeader
-        title="Hábitos"
-        action={
-          <button className="add-btn" onClick={() => nav('/habitos/nuevo')} aria-label="Nuevo hábito">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-        }
-      />
+      <ScreenHeader title="Hábitos" />
 
       <MonthDots
         month={month}
@@ -147,7 +138,7 @@ export function HabitsScreen() {
 
       {habits.filter((h) => !h.archivedAt).length === 0 && (
         <section className="card empty">
-          <p>Todavía no tienes hábitos. Crea el primero con el botón +.</p>
+          <p>Todavía no tienes hábitos. Crea el primero con el botón + de abajo.</p>
         </section>
       )}
 
@@ -169,6 +160,11 @@ export function HabitsScreen() {
         </Link>
       </p>
 
+      <button className="add-btn fab-round" onClick={() => nav('/habitos/nuevo')} aria-label="Nuevo hábito">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
     </>
   );
 }

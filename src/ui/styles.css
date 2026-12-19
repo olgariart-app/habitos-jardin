@@ -2046,3 +2046,16 @@ h3.sub {
   background: var(--sage);
   transition: width 0.25s ease;
 }
+.add-btn.fab-round {
+  position: fixed;
+  right: 18px;
+  bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 14px);
+  z-index: 9;
+  width: 56px;
+  height: 56px;
+  box-shadow: 0 6px 18px rgba(47, 42, 34, 0.2);
+}
+/* deja sitio al botón + para que no tape el último hábito */
+.content:has(.fab-round) {
+  padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 96px);
+}
