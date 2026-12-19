@@ -138,22 +138,22 @@ export function HabitsScreen() {
         logs={logs}
         onMonth={setMonth}
         onSelect={setDay}
-      />
-
-      <div className="day-progress" aria-label="Progreso del día">
-        <div className="day-progress-head">
-          <strong>{dayTitle(day, today)}</strong>
-          {dayProgress.rate !== null && <span className="day-progress-pct">{dayProgress.rate}%</span>}
+      >
+        <div className="day-progress" aria-label="Progreso del día">
+          <div className="day-progress-head">
+            <strong>{dayTitle(day, today)}</strong>
+            {dayProgress.rate !== null && <span className="day-progress-pct">{dayProgress.rate}%</span>}
+          </div>
+          <span className="thin-bar">
+            <span style={{ width: `${dayProgress.rate ?? 0}%` }} />
+          </span>
+          <small className="muted">
+            {dayProgress.total === 0
+              ? 'Sin hábitos diarios programados'
+              : `${dayProgress.done} de ${dayProgress.total} ${dayProgress.total === 1 ? 'hábito completado' : 'hábitos completados'}`}
+          </small>
         </div>
-        <span className="thin-bar">
-          <span style={{ width: `${dayProgress.rate ?? 0}%` }} />
-        </span>
-        <small className="muted">
-          {dayProgress.total === 0
-            ? 'Sin hábitos diarios programados'
-            : `${dayProgress.done} de ${dayProgress.total} ${dayProgress.total === 1 ? 'hábito completado' : 'hábitos completados'}`}
-        </small>
-      </div>
+      </MonthDots>
 
       {habits.filter((h) => !h.archivedAt).length === 0 && (
         <section className="card empty">
