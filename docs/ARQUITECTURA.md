@@ -76,4 +76,4 @@ src/
 - Cultivo u objeto: `registerCrop` / `registerItem` con su ficha.
 - «Mi mundo» carga el juego con `React.lazy(loadGameView)` en `ui/screens/WorldScreen.tsx`.
 - Cambiar el personaje: sustituir `public/models/personaje.glb` (o `CHARACTER_MODEL_URL`); el estado guardado no cambia.
-- Cambiar el aspecto del jardín: editar las piezas en `tools/make-garden-glb.mjs` y ejecutar `node tools/make-garden-glb.mjs`, que regenera `public/models/jardin.glb` (biblioteca de piezas con nombre, comprimida con meshopt). Las posiciones están en `core/game/catalog/garden.ts`; `GardenView` coloca cada pieza con InstancedMesh.
+- Cambiar el aspecto del jardín: las piezas 3D están en `public/models/naturaleza.glb` (vegetación, Quaternius CC0) y `public/models/casa.glb` (casa y objetos, Blender). Cómo regenerarlas: `docs/RECURSOS-3D.md`. Las posiciones están en `core/game/catalog/garden.ts`; `GardenView` coloca cada pieza por su nombre con InstancedMesh.

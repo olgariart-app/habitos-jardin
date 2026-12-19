@@ -127,6 +127,19 @@ Solo cambia la parte visual, con el estilo acogedor aprobado a partir de la imag
 | Modelos | Hecho | Una biblioteca GLB original (public/models/jardin.glb, 223 KB) generada con tools/make-garden-glb.mjs; piezas repetidas dibujadas de una vez |
 | Rendimiento | Probado | Misma luz y una sola sombra, sin texturas, dibujo bajo demanda, carga diferida y liberación al salir; pendiente de validar en el iPhone de Olga |
 
+## Dirección artística del juego y jardín inicial (20 de diciembre, versión 0.7.0)
+
+Solo cambia la parte visual. La lógica, los datos, las copias de seguridad, la cámara, el movimiento y el personaje no cambian.
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Casa modelada en Blender: yeso crema, entramado, tejado de tejas con relieve, chimenea de piedra, puerta con arco, ventanas con profundidad y contraventanas, jardineras, farolillo y macetas | Probada (iPhone simulado) | Mismo sitio y tamaño; sin interior |
+| Vegetación del Stylized Nature MegaKit (Quaternius, CC0): 3 tipos de árbol, 2 de arbusto, flores, helecho, plantas, hierba y rocas | Probada | Hojas con degradado y volumen suave |
+| Césped y camino con textura; guijarros en el camino; bancales de madera | Probada | |
+| Jardín inicial sencillo: sin valla, banco, barril ni caseta; mucho césped libre | Probada | Se puede llegar a todo el suelo libre (prueba automática) |
+| Piezas modulares colocadas desde los datos | Hecho | Preparado para añadir plantas, objetos o parcelas más adelante |
+| Rendimiento | Probado | 0,94 MB de modelos, misma luz y una sola sombra, dibujo bajo demanda, carga diferida y liberación al salir; pendiente de validar en el iPhone de Olga |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |

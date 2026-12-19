@@ -1,5 +1,5 @@
 // Jardín del MVP: casa, camino y parcelas en el mismo sitio que la prueba técnica validada
-// en el iPhone, con el estilo visual acogedor aprobado (vegetación variada, valla, farolas).
+// en el iPhone, con el estilo visual acogedor aprobado (jardín inicial sencillo, con espacio para crecer).
 // Solo datos (posiciones y medidas). La parte 3D lo dibuja en src/game/scenes/garden.
 import type { Vec2 } from '../types';
 import { DEFAULT_SCENE_ID, type Obstacle, type SceneDef } from './scenes';
@@ -18,107 +18,137 @@ export const GARDEN_PLOTS = [
   { id: 'parcela-3', center: { x: 4.4, z: 3.4 }, size: 1.4 },
 ];
 
-// Piezas 3D del jardín (cada una es un modelo reutilizable de public/models/jardin.glb).
-export type PlantKind = 'arbol' | 'arbolito' | 'pino' | 'arbusto' | 'arbusto-flor' | 'flor';
-export type Plant = { kind: PlantKind; center: Vec2; scale: number; tint: number; rot?: number };
+// Piezas 3D del jardín. Cada una es un modelo reutilizable (public/models/naturaleza.glb y
+// casa.glb) que se coloca por su nombre: para añadir o quitar plantas, piedras u objetos en
+// el futuro basta con cambiar estas listas.
+export type PlantKind =
+  | 'arbol'
+  | 'arbol-b'
+  | 'pino'
+  | 'arbusto'
+  | 'arbusto-flor'
+  | 'flores-a'
+  | 'flores-b'
+  | 'helecho'
+  | 'planta'
+  | 'trebol';
+export type Plant = { kind: PlantKind; center: Vec2; scale: number; rot?: number };
 
-const P = (kind: PlantKind, x: number, z: number, scale = 1, tint = 0, rot = 0): Plant => ({ kind, center: { x, z }, scale, tint, rot });
+const P = (kind: PlantKind, x: number, z: number, scale = 1, rot = 0): Plant => ({ kind, center: { x, z }, scale, rot });
 
+// Jardín inicial: pocos elementos, en los bordes, con mucho césped libre para crecer.
 export const PLANTS: Plant[] = [
-  // Árboles de copa redonda, árboles pequeños y pinos, sobre todo al fondo y a los lados.
-  P('arbol', 4.6, -4.4, 1.1, 0, 0.3),
-  P('arbol', 1.2, -5.6, 1.0, 0, 1.9),
-  P('arbol', -5.7, 3.4, 1.0, 0, 4.0),
-  P('arbolito', 5.9, -1.6, 0.95, 0, 0.8),
-  P('arbolito', -1.0, -6.0, 0.85, 0, 2.6),
-  P('pino', -6.2, -6.2, 1.15, 0, 0),
-  P('pino', 6.0, -5.9, 1.2, 0, 1.0),
-  P('pino', -6.0, -0.3, 1.0, 0, 2.0),
-  P('pino', 3.3, -6.1, 0.9, 0, 3.0),
-  // Arbustos redondos, algunos con flores.
-  P('arbusto', 6.0, 1.0, 0.8, 0, 1.4),
-  P('arbusto', 2.8, -2.8, 0.9, 0, 2.2),
-  P('arbusto', -1.4, 5.8, 0.8, 0, 3.1),
-  P('arbusto', 6.1, 6.0, 1.0, 0, 0.2),
-  P('arbusto-flor', -6.1, 1.5, 0.9, 0, 0.9),
-  P('arbusto-flor', 0.8, -3.6, 0.8, 0, 2.5),
-  P('arbusto-flor', -5.0, 5.9, 0.9, 0, 1.1),
-  P('arbusto-flor', 3.8, 5.9, 0.9, 0, 4.2),
-  // Grupos de flores silvestres (tres mezclas de color). No estorban el paso.
-  P('flor', -1.6, -3.6, 1, 0, 0),
-  P('flor', 0.2, -2.6, 1, 1, 1),
-  P('flor', 3.8, -0.6, 1, 2, 2),
-  P('flor', 0.6, 0.8, 1, 1, 3),
-  P('flor', 3.4, 0.8, 1, 0, 4),
-  P('flor', 5.9, 2.2, 1, 2, 5),
-  P('flor', -2.4, 3.2, 1, 2, 0.5),
-  P('flor', -2.2, 4.8, 1, 0, 1.5),
-  P('flor', -5.0, 2.2, 1, 1, 2.5),
-  P('flor', -6.1, -3.9, 1, 2, 3.5),
-  P('flor', 1.4, 5.7, 1, 1, 4.5),
-  P('flor', 5.2, 5.4, 1, 0, 5.5),
-  P('flor', -0.6, 5.0, 1, 2, 0.2),
-  P('flor', 4.4, -2.6, 1, 1, 1.2),
-  P('flor', -4.7, 4.5, 1, 0, 2.2),
-  P('flor', 2.2, -4.2, 1, 2, 3.2),
-  P('flor', 5.6, -3.0, 1, 0, 4.2),
-  P('flor', -6.0, -2.6, 1, 0, 0.7),
+  // Árboles (tres variedades)
+  P('pino', -6.1, -6.1, 1.25, 0.3),
+  P('arbol', 4.6, -4.5, 1.35, 1.2),
+  P('pino', 6.0, -6.0, 1.05, 2.0),
+  P('arbol-b', 1.3, -5.9, 1.2, 4.1),
+  P('arbol-b', -5.8, 3.7, 1.25, 2.6),
+  P('arbol', 6.0, -1.3, 1.05, 5.0),
+  // Arbustos
+  P('arbusto-flor', -5.0, 0.9, 1.3, 0.4),
+  P('arbusto', -6.25, 0.0, 1.15, 2.2),
+  P('arbusto', 2.9, -2.9, 1.3, 1.0),
+  P('arbusto-flor', 6.15, 0.4, 1.25, 3.3),
+  P('arbusto', -1.4, 6.0, 1.15, 4.4),
+  // Flores y plantas pequeñas
+  P('flores-a', -1.7, -3.5, 1.5, 0.2),
+  P('flores-b', 0.2, -2.5, 1.5, 1.4),
+  P('flores-a', 5.9, 2.7, 1.5, 2.1),
+  P('flores-b', -5.0, 2.4, 1.5, 3.0),
+  P('flores-a', 1.5, 5.8, 1.5, 4.2),
+  P('flores-b', 4.7, -2.6, 1.5, 5.1),
+  P('helecho', 4.0, -5.1, 1.40, 0.5),
+  P('helecho', -5.1, 4.4, 1.26, 2.5),
+  P('planta', 2.0, -5.0, 1.40, 1.0),
+  P('planta', -6.2, 1.0, 1.40, 3.6),
+  P('trebol', 3.3, 0.6, 1.40, 0.0),
+  P('trebol', -2.3, 4.3, 1.40, 1.7),
 ];
 
-// Rocas y objetos del jardín.
-export type DecorKind = 'roca' | 'roca-grupo' | 'farola' | 'banco' | 'barril' | 'maceta' | 'caseta-pajaros';
+// Piedras y objetos.
+export type DecorKind = 'roca' | 'roca-b' | 'farola' | 'maceta';
 export type Decor = { kind: DecorKind; center: Vec2; rot?: number; scale?: number };
 
 export const DECOR: Decor[] = [
-  { kind: 'roca', center: { x: 5.3, z: -2.4 }, rot: 0.4 },
-  { kind: 'roca-grupo', center: { x: 2.0, z: 0.5 }, rot: 1.2, scale: 0.9 },
-  { kind: 'roca', center: { x: 6.1, z: 4.8 }, rot: 2.0, scale: 0.8 },
-  { kind: 'roca-grupo', center: { x: -1.3, z: 2.9 }, rot: 2.8, scale: 0.7 },
-  { kind: 'roca', center: { x: -0.2, z: -4.6 }, rot: 3.5, scale: 0.7 },
+  { kind: 'roca', center: { x: 5.3, z: -2.9 }, rot: 0.4 },
+  { kind: 'roca-b', center: { x: -1.4, z: 3.0 }, rot: 2.2 },
+  { kind: 'roca', center: { x: 6.1, z: 5.1 }, rot: 3.1, scale: 0.75 },
   { kind: 'farola', center: { x: -2.7, z: 1.0 } },
-  { kind: 'farola', center: { x: -2.7, z: 6.0 } },
-  { kind: 'banco', center: { x: -0.6, z: -2.4 } },
-  { kind: 'barril', center: { x: -2.2, z: -1.75 } },
-  { kind: 'maceta', center: { x: -2.75, z: -1.8 } },
-  { kind: 'maceta', center: { x: -4.45, z: -1.8 }, rot: 1.3 },
-  { kind: 'caseta-pajaros', center: { x: 1.6, z: -0.8 }, rot: 0.5 },
 ];
-
-// Valla de madera parcial (no cierra el jardín): tramos rectos de `from` a `to`, fuera de
-// la zona por la que se camina, y un portillo en la entrada del camino.
-export const FENCE: { from: Vec2; to: Vec2 }[] = [
-  { from: { x: -6.75, z: 6.75 }, to: { x: -4.35, z: 6.75 } },
-  { from: { x: -2.85, z: 6.75 }, to: { x: -0.85, z: 6.75 } },
-  { from: { x: -6.75, z: 6.75 }, to: { x: -6.75, z: 2.75 } },
-];
-export const GATE = { center: { x: -3.6, z: 6.75 }, width: 1.5 };
 
 // Camino de tierra (solo visual): de la entrada a la puerta de la casa y a las parcelas.
 export const PATH_SEGMENTS: { from: Vec2; to: Vec2 }[] = [
-  { from: { x: -3.6, z: -2.0 }, to: { x: -3.6, z: 1.9 } },
+  { from: { x: -3.6, z: -1.6 }, to: { x: -3.6, z: 1.9 } },
   { from: { x: -3.6, z: 1.9 }, to: { x: 5.2, z: 1.9 } },
   { from: { x: -3.6, z: 1.9 }, to: { x: -3.6, z: 6.6 } },
 ];
 
-const PLANT_RADIUS: Partial<Record<PlantKind, number>> = { arbol: 0.55, arbolito: 0.4, pino: 0.55, arbusto: 0.4, 'arbusto-flor': 0.4 };
-const DECOR_RADIUS: Partial<Record<DecorKind, number>> = {
-  roca: 0.35,
-  'roca-grupo': 0.45,
-  farola: 0.15,
-  barril: 0.28,
-  maceta: 0.2,
-  'caseta-pajaros': 0.15,
-};
+// Detalles del suelo (matas de hierba y guijarros): solo visuales, no estorban el paso.
+// Se calculan siempre igual a partir de una semilla.
+export type DetailKind = 'hierba' | 'hierba-alta' | 'guijarro-1' | 'guijarro-2' | 'guijarro-3';
+export type Detail = { kind: DetailKind; center: Vec2; rot: number; scale: number };
+
+function seeded(seed: number) {
+  let s = seed;
+  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+}
+const nearPath = (x: number, z: number, margin: number) =>
+  PATH_SEGMENTS.some((s) => {
+    const dx = s.to.x - s.from.x;
+    const dz = s.to.z - s.from.z;
+    const t = Math.max(0, Math.min(1, ((x - s.from.x) * dx + (z - s.from.z) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (s.from.x + dx * t), z - (s.from.z + dz * t)) < margin;
+  });
+const insideHouseOrPlots = (x: number, z: number) =>
+  (Math.abs(x - HOUSE.center.x) < HOUSE.w / 2 + 0.4 && Math.abs(z - HOUSE.center.z) < HOUSE.d / 2 + 0.6) ||
+  GARDEN_PLOTS.some((p) => Math.abs(x - p.center.x) < PLOT_W / 2 + 0.15 && Math.abs(z - p.center.z) < PLOT_D / 2 + 0.15);
+
+export const DETAILS: Detail[] = (() => {
+  const r = seeded(20261219);
+  const out: Detail[] = [];
+  // Matas de hierba repartidas por el césped, sin tapar el camino ni las parcelas.
+  for (let tries = 0; out.length < 46 && tries < 2000; tries++) {
+    const x = -6.6 + r() * 13.2;
+    const z = -6.6 + r() * 13.2;
+    if (nearPath(x, z, 0.75) || insideHouseOrPlots(x, z)) continue;
+    out.push({ kind: r() < 0.6 ? 'hierba' : 'hierba-alta', center: { x, z }, rot: r() * 6.28, scale: 1.3 + r() * 0.8 });
+  }
+  // Guijarros por el camino y en sus bordes.
+  for (const s of PATH_SEGMENTS) {
+    const len = Math.hypot(s.to.x - s.from.x, s.to.z - s.from.z);
+    const ux = (s.to.x - s.from.x) / len;
+    const uz = (s.to.z - s.from.z) / len;
+    const n = Math.round(len * 1.6);
+    for (let i = 0; i < n; i++) {
+      const t = r();
+      const side = (r() - 0.5) * 1.1;
+      const kind = (['guijarro-1', 'guijarro-2', 'guijarro-3'] as const)[Math.floor(r() * 3)];
+      out.push({ kind, center: { x: s.from.x + ux * len * t - uz * side, z: s.from.z + uz * len * t + ux * side }, rot: r() * 6.28, scale: 1.0 + r() * 0.8 });
+    }
+  }
+  return out;
+})();
+
+const PLANT_RADIUS: Partial<Record<PlantKind, number>> = { arbol: 0.45, 'arbol-b': 0.4, pino: 0.55, arbusto: 0.4, 'arbusto-flor': 0.38 };
+const DECOR_RADIUS: Partial<Record<DecorKind, number>> = { roca: 0.38, 'roca-b': 0.26, farola: 0.15, maceta: 0.2 };
+// Macetas y matas que forman parte del modelo de la casa, delante de la fachada.
+const HOUSE_EXTRAS: Obstacle[] = [
+  { kind: 'circle', id: 'casa-maceta-1', center: { x: HOUSE.center.x - 0.72, z: HOUSE.center.z + HOUSE.d / 2 + 0.32 }, r: 0.2 },
+  { kind: 'circle', id: 'casa-maceta-2', center: { x: HOUSE.center.x + 0.72, z: HOUSE.center.z + HOUSE.d / 2 + 0.32 }, r: 0.2 },
+  { kind: 'circle', id: 'casa-mata-1', center: { x: HOUSE.center.x - 1.62, z: HOUSE.center.z + HOUSE.d / 2 + 0.25 }, r: 0.3 },
+  { kind: 'circle', id: 'casa-mata-2', center: { x: HOUSE.center.x + 1.7, z: HOUSE.center.z + HOUSE.d / 2 + 0.25 }, r: 0.25 },
+];
 
 const OBSTACLES: Obstacle[] = [
   { kind: 'rect', id: 'casa', center: HOUSE.center, w: HOUSE.w, d: HOUSE.d },
+  ...HOUSE_EXTRAS,
   ...GARDEN_PLOTS.map((p): Obstacle => ({ kind: 'rect', id: p.id, center: p.center, w: PLOT_W, d: PLOT_D })),
   ...PLANTS.flatMap((p, i): Obstacle[] => {
     const r = PLANT_RADIUS[p.kind];
     return r ? [{ kind: 'circle', id: `planta-${i}`, center: p.center, r: r * p.scale }] : [];
   }),
   ...DECOR.flatMap((d, i): Obstacle[] => {
-    if (d.kind === 'banco') return [{ kind: 'rect', id: `objeto-${i}`, center: d.center, w: 1.1, d: 0.5 }];
     const r = DECOR_RADIUS[d.kind];
     return r ? [{ kind: 'circle', id: `objeto-${i}`, center: d.center, r: r * (d.scale ?? 1) }] : [];
   }),
