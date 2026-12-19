@@ -62,11 +62,15 @@ describe('arquitectura', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('la app solo carga el juego de forma diferida (import dinámico de src/game)', () => {
+  it('la app solo carga el juego de forma diferida (a través de src/game/index.ts)', () => {
+    // Fuera de src/game solo se puede importar src/game/index.ts, que no importa nada de forma
+    // fija: solo contiene el import dinámico del juego.
     const offenders = files('src')
       .filter((f) => !f.startsWith(join('src', 'game')))
-      .flatMap((f) => staticImportsOf(f).filter((s) => /(^|\/)game(\/|$)/.test(s) && !/core\/game|data\/game/.test(s) && !s.startsWith('./')).map((s) => `${f} → ${s}`));
+      .flatMap((f) => staticImportsOf(f).filter((s) => /(^|\/)game(\/|$)/.test(s) && !/core\/game|data\/game/.test(s) && !s.startsWith('./') && !/\/game(\/index)?$/.test(s)).map((s) => `${f} → ${s}`));
     expect(offenders).toEqual([]);
+    expect(staticImportsOf(join('src', 'game', 'index.ts'))).toEqual([]);
+    expect(readFileSync(join('src', 'game', 'index.ts'), 'utf8')).toMatch(/import\(['"]\.\/GameView['"]\)/);
   });
 });
 

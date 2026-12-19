@@ -1,32 +1,85 @@
-// Monta el escenario actual: luces, su parte visual (si ya existe), la superficie de toque
-// y el personaje. Mientras un escenario no tenga parte visual, se ve solo un suelo neutro.
-import { Suspense } from 'react';
+// Monta el escenario actual: cámara, su parte visual, la superficie de toque, la marca del
+// punto tocado y el personaje. Sin parte visual registrada, se ve un suelo neutro.
+import { Suspense, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import type { Mesh, MeshBasicMaterial } from 'three';
 import type { SceneDef } from '../../core/game/catalog/scenes';
+import type { CameraView } from '../../core/game/types';
 import { IsoCamera } from '../camera/IsoCamera';
+import { isGesturing } from '../camera/gestures';
 import { Character } from '../character/Character';
+import { TestHooks } from '../engine/TestHooks';
+import { useRuntime } from '../engine/runtime';
 import { TapSurface } from '../interaction/TapSurface';
 import { goTo } from '../interaction/controller';
 import { sceneViewFor } from './registry';
 
-export function SceneHost({ scene, onArrive, onMove }: { scene: SceneDef; onArrive: () => void; onMove?: () => void }) {
+/** Anillo que se desvanece donde se ha tocado (0,6 s; luego deja de dibujarse). */
+function TapMarker() {
+  const marker = useRuntime((s) => s.marker);
+  const ref = useRef<Mesh>(null);
+  const t = useRef({ stamp: -1, time: 0 });
+  const invalidate = useThree((s) => s.invalidate);
+  useFrame((_, dt) => {
+    const m = ref.current;
+    if (!m || !marker) return;
+    if (t.current.stamp !== marker.stamp) t.current = { stamp: marker.stamp, time: 0 };
+    t.current.time += dt;
+    const k = Math.min(1, t.current.time / 0.6);
+    m.scale.setScalar(0.6 + k * 0.6);
+    (m.material as MeshBasicMaterial).opacity = 0.8 * (1 - k);
+    if (k < 1) invalidate();
+  });
+  if (!marker) return null;
+  return (
+    <mesh ref={ref} position={[marker.at.x, 0.02, marker.at.z]} rotation-x={-Math.PI / 2}>
+      <ringGeometry args={[0.22, 0.3, 32]} />
+      <meshBasicMaterial color="#fff6e5" transparent opacity={0.8} depthWrite={false} />
+    </mesh>
+  );
+}
+
+export function SceneHost({
+  scene,
+  onArrive,
+  onMove,
+  view,
+  onViewChange,
+  modelUrl,
+}: {
+  scene: SceneDef;
+  onArrive: () => void;
+  onMove?: () => void;
+  view?: CameraView;
+  onViewChange?: (v: CameraView) => void;
+  modelUrl?: string | null;
+}) {
   const View = sceneViewFor(scene.id);
+  const highlight = useRuntime((s) => s.active?.id ?? null);
+  const tap = (p: { x: number; z: number }) => {
+    if (!isGesturing()) goTo(scene, p);
+  };
   return (
     <>
-      <IsoCamera sceneSize={scene.size} />
-      <hemisphereLight args={['#fff3dc', '#7d8f62', 0.9]} />
-      <directionalLight position={[6, 12, 4]} intensity={1.6} color="#ffe2b8" />
+      <IsoCamera initial={view} onViewChange={onViewChange} />
+      <TestHooks />
       {View ? (
         <Suspense fallback={null}>
-          <View sceneId={scene.id} />
+          <View sceneId={scene.id} onTap={tap} highlight={highlight} />
         </Suspense>
       ) : (
-        <mesh rotation-x={-Math.PI / 2}>
-          <planeGeometry args={[scene.size, scene.size]} />
-          <meshStandardMaterial color="#cfd8bd" />
-        </mesh>
+        <>
+          <hemisphereLight args={['#fff3dc', '#7d8f62', 0.9]} />
+          <directionalLight position={[6, 12, 4]} intensity={1.6} color="#ffe2b8" />
+          <mesh rotation-x={-Math.PI / 2}>
+            <planeGeometry args={[scene.size, scene.size]} />
+            <meshStandardMaterial color="#cfd8bd" />
+          </mesh>
+        </>
       )}
-      <TapSurface size={scene.size} onTap={(p) => goTo(scene, p)} />
-      <Character onArrive={onArrive} onMove={onMove} />
+      <TapSurface size={scene.size} onTap={tap} />
+      <TapMarker />
+      <Character modelUrl={modelUrl} onArrive={onArrive} onMove={onMove} />
     </>
   );
 }

@@ -1,12 +1,20 @@
-import { ComingSoon, ScreenHeader } from './Placeholders';
+// Mi mundo: el jardín 3D. El motor (Three.js) se descarga y arranca solo al abrir esta
+// pantalla, y al salir de ella se libera toda su memoria.
+import { Suspense, lazy } from 'react';
+import { loadGameView } from '../../game';
+import { ScreenHeader } from './Placeholders';
+
+const GameView = lazy(loadGameView);
 
 export function WorldScreen() {
   return (
     <>
       <ScreenHeader title="Mi mundo" />
-      <ComingSoon phase="Fases 4 y 5">
-        Aquí estará tu jardín en 3D, con la casa, las parcelas y los cultivos de zanahoria y fresa.
-      </ComingSoon>
+      <div className="world-stage">
+        <Suspense fallback={<p className="world-loading">Cargando tu jardín…</p>}>
+          <GameView />
+        </Suspense>
+      </div>
     </>
   );
 }

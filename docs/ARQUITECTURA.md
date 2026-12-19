@@ -11,7 +11,7 @@ src/
     habits/             SISTEMA DE HÁBITOS: frecuencias, progreso, estadísticas, rachas
     game/               SISTEMA DE JUEGO
       types.ts          Mundo, personaje, parcelas, inventario, progresión
-      catalog/          Fichas ampliables: escenarios, cultivos, objetos
+      catalog/          Fichas ampliables: escenarios (garden.ts = jardín del MVP), cultivos, objetos
       navigation.ts     Cuadrícula interna + A* + suavizado de rutas
       movement.ts       Movimiento continuo; sigue un punto 40 cm por delante en la ruta,
                         así redondea las esquinas sin frenar ni girar de golpe
@@ -30,8 +30,9 @@ src/
     GameView.tsx        Carga el mundo, monta el lienzo y guarda automáticamente
     engine/             Lienzo (dibujo bajo demanda, resolución limitada, liberación),
                         modelos GLB con caché y recuento, estado en memoria
-    scenes/             Registro de la parte visual de cada escenario y SceneHost
-    camera/             Cámara ortográfica en tres cuartos
+    scenes/             Registro de escenarios, SceneHost y garden/GardenView.tsx (jardín)
+    camera/             Cámara en tres cuartos con zoom y desplazamiento; gestures.ts separa
+                        los gestos de cámara de los toques para caminar
     character/          Personaje (modelo o forma provisional) y su movimiento
     interaction/        Tocar el suelo → ruta → caminar
     lab/                Laboratorio solo de desarrollo (/lab.html, no se publica)
@@ -73,4 +74,5 @@ src/
 - Escenario: `registerScene(ficha)` en `core/game/catalog/scenes.ts` y su vista con
   `registerSceneView(id, () => import(...))` en `game/scenes/registry.ts`.
 - Cultivo u objeto: `registerCrop` / `registerItem` con su ficha.
-- Activar el juego en «Mi mundo»: `React.lazy(loadGameView)` en `ui/screens/WorldScreen.tsx`.
+- «Mi mundo» carga el juego con `React.lazy(loadGameView)` en `ui/screens/WorldScreen.tsx`.
+- Cambiar el personaje: sustituir `public/models/personaje.glb` (o `CHARACTER_MODEL_URL`); el estado guardado no cambia.

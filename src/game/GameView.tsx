@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getScene, type SceneDef } from '../core/game/catalog/scenes';
 import { navGridFor } from '../core/game/navigation';
-import type { Vec2, WorldState } from '../core/game/types';
+import type { CameraView, Vec2, WorldState } from '../core/game/types';
 import { placeCharacter, shouldSavePosition } from '../core/game/world';
 import { getDB } from '../data/db';
 import { createAutosaver } from '../data/game/autosave';
@@ -17,6 +17,7 @@ import { loadWorld, saveWorld } from '../data/game/gameRepo';
 import { GameCanvas } from './engine/GameCanvas';
 import { getRuntime, resetRuntime, setRuntime } from './engine/runtime';
 import { SceneHost } from './scenes/SceneHost';
+import './scenes/registry'; // registra los escenarios (el jardín)
 
 export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }) {
   const db = getDB();
@@ -80,9 +81,20 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
     savePosition(true);
   };
 
+  // La vista de la cámara se guarda al terminar cada gesto, con el resto del mundo.
+  const onViewChange = (v: CameraView) => {
+    const rt = getRuntime();
+    if (!rt.world) return;
+    const c = rt.walker?.character ?? rt.world.character;
+    const next = { ...rt.world, camera: v };
+    setRuntime({ world: next });
+    lastSaved.current = { pos: c.position, at: Date.now() };
+    saver.schedule({ ...next, character: c });
+  };
+
   return (
     <GameCanvas>
-      <SceneHost scene={scene} onArrive={onArrive} onMove={() => savePosition(false)} />
+      <SceneHost scene={scene} onArrive={onArrive} onMove={() => savePosition(false)} view={world.camera} onViewChange={onViewChange} />
     </GameCanvas>
   );
 }

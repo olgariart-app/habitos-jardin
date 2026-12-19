@@ -102,9 +102,20 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Copias con hábitos y juego; las antiguas no tocan el juego | Probada | Exportar, importar y restaurar |
 | Motor 3D con carga diferida y liberación de memoria | Probado en el laboratorio | `/lab.html` solo en desarrollo; «Mi mundo» sigue sin cambios |
 
+## Fase 4: jardín 3D básico (19 de diciembre)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Jardín de la prueba técnica en «Mi mundo» (casa, camino, 3 parcelas, 22 plantas, personaje) | Probada (iPhone simulado) | Mismo aspecto, cámara y movimiento; pendiente de validar en el iPhone de Olga |
+| Cámara en tres cuartos: zoom con dos dedos, desplazar con un dedo; vista guardada | Probada | Los gestos no mueven al personaje |
+| Tocar y caminar rodeando obstáculos, con curvas suaves | Probada | |
+| Tocar una parcela: camina hasta ella y se resalta al llegar, sin paneles | Probada | Plantar: fase 5 |
+| Guardado de posición al caminar, al cambiar de pestaña y en segundo plano | Probada | |
+| Carga diferida, dibujo bajo demanda, liberación al salir, sin conexión | Probada | 20 entradas y salidas seguidas sin acumular memoria gráfica |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |
 | --- | --- |
-| Jardín 3D, cámara, personaje, tap-to-move | Pendiente (base probada en la prueba técnica) |
+| Jardín 3D, cámara, personaje, tap-to-move | Hecho en la fase 4, pendiente de validar en el iPhone |
 | Cultivos de zanahoria y fresa, inventario | Pendiente |

@@ -16,8 +16,13 @@ export type WorldState = {
   id: 'main';
   sceneId: string; // escenario en el que está el personaje
   character: CharacterState;
+  /** Vista de la cámara que se usó por última vez (opcional: si falta, vista general). */
+  camera?: CameraView;
   updatedAt: ISODateTime;
 };
+
+/** Desplazamiento (punto del suelo al que mira) y zoom relativo a la vista general (1 = todo el jardín). */
+export type CameraView = { x: number; z: number; zoom: number };
 
 /** Parcela de cultivo. El crecimiento se calcula a partir de `plantedAt` (sin temporizadores). */
 export type Plot = {

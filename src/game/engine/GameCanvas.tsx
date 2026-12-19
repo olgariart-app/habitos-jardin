@@ -38,6 +38,7 @@ export function GameCanvas({ children, background = '#f3ece0' }: { children: Rea
   return (
     <Canvas
       orthographic
+      shadows
       frameloop="demand"
       dpr={[1, 2]}
       camera={{ near: CAMERA.near, far: CAMERA.far, position: [CAMERA.offset.x, CAMERA.offset.y, CAMERA.offset.z] }}

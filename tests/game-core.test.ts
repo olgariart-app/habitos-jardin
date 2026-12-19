@@ -216,3 +216,23 @@ describe('guardado ligero de la posición', () => {
     expect(shouldSavePosition({ x: 0, z: 0 }, { x: 0, z: 0 }, 0, 10, true)).toBe(false);
   });
 });
+
+describe('jardín del MVP (datos)', async () => {
+  const { GARDEN_SCENE } = await import('../src/core/game/catalog/garden');
+  const { clampView } = await import('../src/core/game/camera');
+  const g = navGridFor(GARDEN_SCENE);
+  it('mismas medidas que la prueba técnica: 14 m, 3 parcelas, inicio libre', () => {
+    expect(GARDEN_SCENE.size).toBe(14);
+    expect(GARDEN_SCENE.plots.map((p) => p.id)).toEqual(['parcela-1', 'parcela-2', 'parcela-3']);
+    expect(isWalkable(g, GARDEN_SCENE.spawn)).toBe(true);
+  });
+  it('se puede llegar detrás de la casa y junto a cada parcela', () => {
+    expect(findPath(g, GARDEN_SCENE.spawn, { x: -3.6, z: -5.9 }).length).toBeGreaterThan(0);
+    for (const p of interactablesOf(GARDEN_SCENE)) expect(approachPoint(g, p, GARDEN_SCENE.spawn)).not.toBeNull();
+  });
+  it('vista de cámara guardada: se corrige si no es válida', () => {
+    expect(clampView(undefined)).toEqual({ x: 0, z: 0.6, zoom: 1 });
+    expect(clampView({ x: 50, z: -50, zoom: 9 })).toEqual({ x: 6, z: -6, zoom: 3.5 });
+    expect(clampView({ x: NaN, z: 0, zoom: 1 })).toEqual({ x: 0, z: 0.6, zoom: 1 });
+  });
+});

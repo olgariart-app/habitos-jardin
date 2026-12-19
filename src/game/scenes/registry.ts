@@ -1,8 +1,15 @@
-// Registro de la parte visual de cada escenario: qué componente 3D dibuja cada ficha del
-// catálogo (core/game/catalog/scenes). Se carga de forma diferida, escenario a escenario.
+// Registro de escenarios: la ficha de datos (core/game/catalog) y su parte visual, que se
+// carga de forma diferida escenario a escenario.
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { GARDEN_SCENE } from '../../core/game/catalog/garden';
+import { registerScene } from '../../core/game/catalog/scenes';
+import type { Vec2 } from '../../core/game/types';
 
-export type SceneViewProps = { sceneId: string };
+export type SceneViewProps = {
+  sceneId: string;
+  onTap: (p: Vec2) => void; // toque sobre algo del escenario (p. ej. una parcela)
+  highlight: string | null; // elemento resaltado (al que ha llegado el personaje)
+};
 type Loader = () => Promise<{ default: ComponentType<SceneViewProps> }>;
 
 const views = new Map<string, LazyExoticComponent<ComponentType<SceneViewProps>>>();
@@ -15,5 +22,6 @@ export function sceneViewFor(sceneId: string) {
   return views.get(sceneId);
 }
 
-// El jardín se registrará aquí en la fase 4:
-// registerSceneView('jardin', () => import('./garden/GardenView'));
+// Escenarios del juego.
+registerScene(GARDEN_SCENE);
+registerSceneView(GARDEN_SCENE.id, () => import('./garden/GardenView'));
