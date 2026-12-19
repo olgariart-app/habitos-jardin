@@ -34,6 +34,8 @@ export type PeriodProgress = {
   state: PeriodState;
   /** El periodo quedó cortado por una pausa, un archivo o un cambio de regla. */
   interrupted: boolean;
+  /** Tipo de frecuencia con la que se evaluó este periodo. */
+  kind: Frequency['kind'];
 };
 
 /** Tramo de tiempo en el que el hábito tuvo una misma regla. */
@@ -170,7 +172,7 @@ export function progressOn(
   const { goal: full, unit } = goalFor(f, s.target);
 
   if (f.kind === 'weekdays' && !f.days.includes(isoWeekday(day))) {
-    return { period, value: 0, goal: full, unit, state: 'no-toca', interrupted: false };
+    return { period, value: 0, goal: full, unit, state: 'no-toca', interrupted: false, kind: f.kind };
   }
 
   // Días del periodo en que el hábito estaba activo con esta regla.
@@ -180,7 +182,7 @@ export function progressOn(
     if (activeInSegment(h, s, d)) active.add(d);
     else if (compareDays(d, s.start) >= 0) interrupted = true; // pausa, archivo o fin de la regla
   }
-  if (active.size === 0) return { period, value: 0, goal: full, unit, state: 'no-toca', interrupted: true };
+  if (active.size === 0) return { period, value: 0, goal: full, unit, state: 'no-toca', interrupted: true, kind: f.kind };
 
   // Periodo incompleto (empezó a mitad, pausa…): el objetivo se reduce en proporción.
   const length = daysBetween(period.start, period.end) + 1;
@@ -206,7 +208,7 @@ export function progressOn(
 
   const state: PeriodState =
     value >= goal ? 'cumplido' : compareDays(today, period.end) <= 0 ? 'en-curso' : 'no-cumplido';
-  return { period, value, goal, unit, state, interrupted };
+  return { period, value, goal, unit, state, interrupted, kind: f.kind };
 }
 
 /** Recorre los periodos distintos que tocan días activos entre `from` y `to`. */

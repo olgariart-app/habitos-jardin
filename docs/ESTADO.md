@@ -71,6 +71,17 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Notificaciones | Probada | Solo aviso de copia dentro de la app; recordatorios con hora aplazados (límites de iOS) |
 | Apariencia | Probada | Tema Cálido; estructura preparada para más temas |
 
+## Evolución rediseñada (19 de diciembre)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Resumen de semana o mes: %, objetivos cumplidos, barra, frase y comparación | Probada | La comparación solo aparece si los dos periodos tienen datos |
+| Desglose Diarios / Semanales (+ Mensuales en el mes; Cada X días si hay) | Probada | 3 sesiones de 3 = 1 objetivo; los mensuales no entran en la semana; una semana entre dos meses cuenta una vez |
+| Calendario que sigue al periodo (7 días o mes completo) con 4 tonos de verde | Probada | 0 % blanco con borde; futuro o sin objetivos, neutro; filtro por categoría |
+| Las sesiones semanales/mensuales suman al color del día en que se hicieron | Probada | Una sesión a medias no suma ni resta |
+| Detalle del día (cantidades y «sesión 2 de 3 esa semana») | Probada | Hoy seleccionado por defecto; «Corregir este día» |
+| Gráfica «Últimas semanas» | Quitada | Se mantiene la tarjeta Constancia general |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |
