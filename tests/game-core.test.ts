@@ -1,0 +1,147 @@
+// Lógica pura del juego: rutas, movimiento continuo, interacciones, cultivos e inventario.
+import { describe, expect, it } from 'vitest';
+import type { CropDef } from '../src/core/game/catalog/crops';
+import type { SceneDef } from '../src/core/game/catalog/scenes';
+import { growthOf, harvest, plant } from '../src/core/game/crops';
+import { approachPoint, interactableAt, interactablesOf } from '../src/core/game/interactions';
+import { addItem, quantityOf, removeItem } from '../src/core/game/inventory';
+import { step, WALK_SPEED, type Walker } from '../src/core/game/movement';
+import { buildNavGrid, findPath, isWalkable, navGridFor } from '../src/core/game/navigation';
+import { newWorld, sanitizeWorld } from '../src/core/game/world';
+
+const scene: SceneDef = {
+  id: 'prueba',
+  name: 'Prueba',
+  size: 10,
+  walkLimit: 4.6,
+  cell: 0.25,
+  spawn: { x: -3, z: 0 },
+  obstacles: [{ kind: 'rect', id: 'muro', center: { x: 0, z: 0 }, w: 1, d: 6 }],
+  plots: [{ id: 'p1', center: { x: 3, z: 3 }, size: 1.2 }],
+};
+const grid = buildNavGrid(scene);
+
+describe('rutas (cuadrícula interna)', () => {
+  it('línea recta cuando no hay nada en medio', () => {
+    expect(findPath(grid, { x: -3, z: -4 }, { x: -3, z: 4 })).toEqual([{ x: -3, z: 4 }]);
+  });
+  it('rodea un obstáculo sin atravesarlo', () => {
+    const path = findPath(grid, { x: -3, z: 0 }, { x: 3, z: 0 });
+    expect(path.length).toBeGreaterThan(1);
+    expect(path.at(-1)).toEqual({ x: 3, z: 0 });
+    // Ningún tramo cruza el muro: se comprueba punto a punto.
+    let prev = { x: -3, z: 0 };
+    for (const p of path) {
+      for (let t = 0; t <= 1; t += 0.02) expect(isWalkable(grid, { x: prev.x + (p.x - prev.x) * t, z: prev.z + (p.z - prev.z) * t })).toBe(true);
+      prev = p;
+    }
+  });
+  it('la ruta está suavizada: pocos tramos rectos, no casilla a casilla', () => {
+    expect(findPath(grid, { x: -3, z: 0 }, { x: 3, z: 0 }).length).toBeLessThanOrEqual(4);
+  });
+  it('tocar dentro de un obstáculo lleva al punto libre más cercano', () => {
+    const path = findPath(grid, { x: -3, z: 0 }, { x: 0, z: 0 });
+    expect(isWalkable(grid, path.at(-1)!)).toBe(true);
+  });
+  it('la cuadrícula de cada escenario se calcula una sola vez', () => {
+    expect(navGridFor(scene)).toBe(navGridFor(scene));
+  });
+});
+
+describe('movimiento continuo', () => {
+  const walker = (path = [{ x: 1, z: 0 }]): Walker => ({ character: { position: { x: 0, z: 0 }, facing: 0 }, path });
+  it('avanza poco a poco según el tiempo, sin saltos', () => {
+    const r = step(walker(), 0.1);
+    expect(r.walker.character.position.x).toBeCloseTo(WALK_SPEED * 0.1);
+    expect(r.moving).toBe(true);
+    expect(r.arrived).toBe(false);
+  });
+  it('llega al final y avisa una sola vez', () => {
+    let w = walker();
+    let arrivals = 0;
+    for (let i = 0; i < 20; i++) {
+      const r = step(w, 1 / 30);
+      if (r.arrived) arrivals++;
+      w = r.walker;
+    }
+    expect(w.character.position).toEqual({ x: 1, z: 0 });
+    expect(arrivals).toBe(1);
+  });
+  it('un fotograma muy largo no hace saltar al personaje', () => {
+    expect(step(walker([{ x: 10, z: 0 }]), 5).walker.character.position.x).toBeCloseTo(WALK_SPEED * 0.1);
+  });
+  it('gira poco a poco hacia donde camina', () => {
+    const r = step(walker([{ x: 0, z: -5 }]), 1 / 60);
+    expect(r.walker.character.facing).not.toBe(0);
+    expect(Math.abs(r.walker.character.facing)).toBeLessThan(Math.PI);
+  });
+});
+
+describe('interacciones', () => {
+  const list = interactablesOf(scene);
+  it('detecta la parcela tocada y un punto libre junto a ella', () => {
+    const p = interactableAt(list, { x: 3.2, z: 2.9 });
+    expect(p?.id).toBe('p1');
+    const spot = approachPoint(grid, p!, { x: -3, z: 0 })!;
+    expect(isWalkable(grid, spot)).toBe(true);
+    expect(Math.hypot(spot.x - 3, spot.z - 3)).toBeLessThan(1.5);
+  });
+  it('tocar el suelo vacío no es una interacción', () => {
+    expect(interactableAt(list, { x: -3, z: -3 })).toBeNull();
+  });
+});
+
+describe('cultivos (independientes de su aspecto)', () => {
+  const crop: CropDef = {
+    id: 'prueba',
+    name: 'Prueba',
+    seedItemId: 'semilla-prueba',
+    harvestItemId: 'cosecha-prueba',
+    harvestQuantity: 2,
+    stages: [
+      { id: 'semilla', name: 'Semilla', fromHours: 0 },
+      { id: 'brote', name: 'Brote', fromHours: 2 },
+      { id: 'lista', name: 'Lista', fromHours: 6 },
+    ],
+  };
+  const t0 = new Date('2026-12-19T10:00:00Z');
+  const at = (h: number) => new Date(t0.getTime() + h * 3600_000);
+  it('crece con el tiempo aunque la app esté cerrada', () => {
+    const plot = plant({ id: 'p1', sceneId: 'prueba', cropId: null, plantedAt: null }, crop, t0);
+    expect(growthOf(crop, plot.plantedAt!, at(1))).toMatchObject({ stageId: 'semilla', ready: false });
+    expect(growthOf(crop, plot.plantedAt!, at(3))).toMatchObject({ stageId: 'brote', ready: false, progress: 0.5 });
+    expect(growthOf(crop, plot.plantedAt!, at(48))).toMatchObject({ stageId: 'lista', ready: true, progress: 1 });
+  });
+  it('solo se recoge cuando está listo, y la parcela queda libre', () => {
+    const plot = plant({ id: 'p1', cropId: null, plantedAt: null }, crop, t0);
+    expect(harvest(plot, crop, at(5))).toBeNull();
+    const r = harvest(plot, crop, at(6))!;
+    expect(r).toMatchObject({ itemId: 'cosecha-prueba', quantity: 2, plot: { cropId: null, plantedAt: null } });
+  });
+  it('no se planta en una parcela ocupada', () => {
+    const plot = plant({ id: 'p1', cropId: null, plantedAt: null }, crop, t0);
+    expect(() => plant(plot, crop, t0)).toThrow();
+  });
+});
+
+describe('inventario', () => {
+  it('añadir y gastar sin bajar de cero', () => {
+    const inv = [{ itemId: 'a', quantity: 2 }];
+    expect(addItem(inv, 'a', 3)).toEqual({ itemId: 'a', quantity: 5 });
+    expect(addItem(inv, 'b', 1)).toEqual({ itemId: 'b', quantity: 1 });
+    expect(addItem(inv, 'a', 50, 10)).toEqual({ itemId: 'a', quantity: 10 });
+    expect(removeItem(inv, 'a', 2)).toEqual({ itemId: 'a', quantity: 0 });
+    expect(removeItem(inv, 'a', 3)).toBeNull();
+    expect(quantityOf(inv, 'zzz')).toBe(0);
+  });
+});
+
+describe('mundo', () => {
+  it('un mundo nuevo empieza en el escenario por defecto', () => {
+    expect(newWorld('2026-12-19T10:00:00Z')).toMatchObject({ id: 'main', sceneId: 'jardin' });
+  });
+  it('sin escenarios registrados todavía, no se toca lo guardado', () => {
+    const w = { ...newWorld('x'), sceneId: 'otro' };
+    expect(sanitizeWorld(w, 'y')).toBe(w);
+  });
+});

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>Laboratorio del juego (solo desarrollo)</title>
+    <style>
+      html, body, #root { margin: 0; height: 100%; background: #f3ece0; font-family: system-ui, sans-serif; }
+      .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2; display: flex; gap: 8px; padding: 8px; }
+      .stage { position: absolute; inset: 48px 0 0 0; }
+    </style>
+  </head>
+  <body>
+    <!-- Página solo para desarrollar y probar el motor del juego. No forma parte de la app publicada. -->
+    <div id="root"></div>
+    <script type="module" src="/src/game/lab/main.tsx"></script>
+  </body>
+</html>

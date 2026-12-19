@@ -33,4 +33,40 @@ describe('arquitectura', () => {
       .filter((f) => /from\s+['"]dexie['"]/.test(readFileSync(f, 'utf8')));
     expect(offenders).toEqual([]);
   });
+
+  // --- Separación entre el sistema de hábitos y el videojuego ----------------------
+  const importsOf = (f: string) => [...readFileSync(f, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
+  const staticImportsOf = (f: string) => [...readFileSync(f, 'utf8').matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
+  const check = (dir: string, bad: RegExp, list = importsOf) =>
+    files(dir).flatMap((f) => list(f).filter((s) => bad.test(s)).map((s) => `${f} → ${s}`));
+
+  it('la lógica de hábitos y la del juego no se importan entre sí', () => {
+    expect(check('src/core/habits', /(^|\/)game(\/|$)/)).toEqual([]);
+    expect(check('src/core/game', /(^|\/)habits(\/|$)/)).toEqual([]);
+  });
+
+  it('la lógica del juego no depende de los modelos 3D ni de React', () => {
+    expect(check('src/core/game', /^(three|@react-three|react)/)).toEqual([]);
+  });
+
+  it('el juego no usa los datos ni la lógica de los hábitos (todavía sin integración)', () => {
+    expect(check('src/game', /(habitsRepo|core\/habits|ui\/)/)).toEqual([]);
+    expect(check('src/data/game', /(habitsRepo|core\/habits)/)).toEqual([]);
+    expect(check('src/data', /data\/game|\/game\//).filter((x) => !x.startsWith(join('src', 'data', 'game')))).toEqual([]);
+  });
+
+  it('Three.js y React Three Fiber solo se usan dentro de src/game', () => {
+    const offenders = files('src')
+      .filter((f) => !f.startsWith(join('src', 'game')))
+      .flatMap((f) => importsOf(f).filter((s) => /^(three|@react-three)/.test(s)).map((s) => `${f} → ${s}`));
+    expect(offenders).toEqual([]);
+  });
+
+  it('la app solo carga el juego de forma diferida (import dinámico de src/game)', () => {
+    const offenders = files('src')
+      .filter((f) => !f.startsWith(join('src', 'game')))
+      .flatMap((f) => staticImportsOf(f).filter((s) => /(^|\/)game(\/|$)/.test(s) && !/core\/game|data\/game/.test(s) && !s.startsWith('./')).map((s) => `${f} → ${s}`));
+    expect(offenders).toEqual([]);
+  });
 });
+

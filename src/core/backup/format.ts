@@ -1,12 +1,22 @@
 // Formato del archivo de copia de seguridad: crear, comprobar y resumir.
 // Lógica pura: no lee ni escribe en la base de datos.
 import { upgradeHabit } from '../habits/upgrade';
-import { TABLE_KEYS, TABLE_NAMES, emptyData, type AppData, type ISODateTime, type TableName } from '../types';
+import {
+  LEGACY_TABLES,
+  TABLE_KEYS,
+  TABLE_NAMES,
+  emptyData,
+  tablesInSchema,
+  tablesOwnedBySchema,
+  type AppData,
+  type ISODateTime,
+  type TableName,
+} from '../types';
 
 export const BACKUP_FORMAT = 'habitos-jardin-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambian las tablas. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3; // 3: tablas propias del juego (mundo y progresión)
 
 export type BackupCounts = Record<TableName, number>;
 
@@ -19,6 +29,11 @@ export type Backup = {
   counts: BackupCounts;
   checksum: string; // 'sha256:<hex>' de los datos
   data: AppData;
+  /**
+   * Solo en memoria, nunca en el archivo: tablas que esta copia sustituye al importarla.
+   * Una copia antigua (sin datos del juego) no toca las tablas del juego.
+   */
+  scope?: TableName[];
 };
 
 export type BackupSummary = {
@@ -27,7 +42,8 @@ export type BackupSummary = {
   counts: BackupCounts;
   firstLogDate: string | null;
   lastLogDate: string | null;
-  fingerprint: string;
+  fingerprint: string; // huella de las tablas que se importan (scope)
+  scope: TableName[];
 };
 
 export type ValidationResult =
@@ -45,12 +61,20 @@ export function canonicalStringify(value: unknown): string {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(obj[k])}`).join(',')}}`;
 }
 
-/** Ordena las filas de cada tabla por su clave, para que el orden no afecte a la huella. */
-export function normalizeData(data: AppData): AppData {
+/**
+ * Ordena las filas de cada tabla por su clave, para que el orden no afecte a la huella.
+ * Con `tables` solo incluye esas tablas (las copias antiguas tienen menos tablas y su
+ * suma de control se calculó solo con ellas).
+ */
+export function normalizeData(data: AppData, tables: TableName[] = TABLE_NAMES): AppData {
   const out = emptyData();
   for (const t of TABLE_NAMES) {
+    if (!tables.includes(t)) {
+      delete (out as Partial<AppData>)[t];
+      continue;
+    }
     const key = TABLE_KEYS[t];
-    const rows = [...(data[t] as unknown as Record<string, unknown>[])];
+    const rows = [...((data[t] ?? []) as unknown as Record<string, unknown>[])];
     rows.sort((a, b) => String(a[key]).localeCompare(String(b[key])));
     (out[t] as unknown) = rows;
   }
@@ -67,12 +91,19 @@ function countsOf(data: AppData): BackupCounts {
 }
 
 async function checksumOf(schemaVersion: number, data: AppData): Promise<string> {
-  return `sha256:${await sha256Hex(canonicalStringify({ schemaVersion, data: normalizeData(data) }))}`;
+  return `sha256:${await sha256Hex(canonicalStringify({ schemaVersion, data: normalizeData(data, tablesInSchema(schemaVersion)) }))}`;
 }
 
-/** Huella corta de los datos: si dos huellas coinciden, los datos son idénticos. */
-export async function fingerprint(data: AppData): Promise<string> {
-  return (await sha256Hex(canonicalStringify(normalizeData(data)))).slice(0, 12);
+/**
+ * Huella corta de los datos: si dos huellas coinciden, los datos son idénticos.
+ * Por defecto: las tablas de siempre y las nuevas del juego solo si tienen algo (así la
+ * huella de quien no ha usado el juego no cambia con esta versión). Con `tables` (parte de
+ * las tablas), solo esas: sirve para comprobar una importación de una copia antigua.
+ */
+export async function fingerprint(data: AppData, tables?: TableName[]): Promise<string> {
+  const all = !tables || TABLE_NAMES.every((t) => tables.includes(t));
+  const use = !all ? tables : TABLE_NAMES.filter((t) => LEGACY_TABLES.includes(t) || (data[t]?.length ?? 0) > 0);
+  return (await sha256Hex(canonicalStringify(normalizeData(data, use)))).slice(0, 12);
 }
 
 export async function buildBackup(data: AppData, appVersion: string, exportedAt: ISODateTime): Promise<Backup> {
@@ -102,6 +133,14 @@ export function backupFileName(exportedAt: Date): string {
 const migrations: Record<number, (data: AppData) => AppData> = {
   // 1 → 2: los hábitos guardan reglas anteriores y pausas; «veces por semana» pasa a «días por semana».
   1: (data) => ({ ...data, habits: data.habits.map(upgradeHabit) }),
+  // 2 → 3: tablas propias del juego (vacías) y escenario de cada parcela.
+  2: (data) => ({
+    ...data,
+    plots: (data.plots ?? []).map((p) => ({ sceneId: 'jardin', ...p })),
+    inventory: data.inventory ?? [],
+    world: data.world ?? [],
+    progress: data.progress ?? [],
+  }),
 };
 
 export function migrate(data: AppData, fromVersion: number): AppData {
@@ -137,7 +176,7 @@ export async function validateBackup(text: string): Promise<ValidationResult> {
   }
   if (!isObject(data)) return { ok: false, error: 'La copia está incompleta: faltan los datos.' };
 
-  for (const t of TABLE_NAMES) {
+  for (const t of tablesInSchema(schemaVersion)) {
     const rows = data[t];
     if (!Array.isArray(rows)) return { ok: false, error: `La copia está incompleta: falta la tabla «${t}».` };
     const key = TABLE_KEYS[t];
@@ -161,6 +200,7 @@ export async function validateBackup(text: string): Promise<ValidationResult> {
   }
 
   let current: AppData;
+  const scope = tablesOwnedBySchema(schemaVersion);
   try {
     current = normalizeData(migrate(typed, schemaVersion));
   } catch (e) {
@@ -176,6 +216,7 @@ export async function validateBackup(text: string): Promise<ValidationResult> {
     counts: countsOf(current),
     checksum: await checksumOf(SCHEMA_VERSION, current),
     data: current,
+    scope,
   };
   const dates = current.logs.map((l) => l.date).sort();
   return {
@@ -187,7 +228,8 @@ export async function validateBackup(text: string): Promise<ValidationResult> {
       counts: backup.counts,
       firstLogDate: dates[0] ?? null,
       lastLogDate: dates.at(-1) ?? null,
-      fingerprint: await fingerprint(current),
+      fingerprint: await fingerprint(current, scope),
+      scope,
     },
   };
 }

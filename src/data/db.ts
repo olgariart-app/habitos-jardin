@@ -1,7 +1,8 @@
 // Base de datos local (IndexedDB, mediante Dexie). Es lo único que sabe dónde
 // se guardan los datos; el resto de la app usa los repositorios y servicios.
 import Dexie, { type Table } from 'dexie';
-import type { Category, Habit, HabitLog, InventoryItem, Plot, Setting, TableName } from '../core/types';
+import type { Category, Habit, HabitLog, InventoryItem, Plot, ProgressEntry, Setting, TableName, WorldState } from '../core/types';
+import { HABIT_TABLES, TABLE_NAMES } from '../core/types';
 import type { Backup } from '../core/backup/format';
 
 /** Datos internos del dispositivo que NO van en la copia (fechas de copias, etc.). */
@@ -22,6 +23,8 @@ export class AppDB extends Dexie {
   logs!: Table<HabitLog, string>;
   plots!: Table<Plot, string>;
   inventory!: Table<InventoryItem, string>;
+  world!: Table<WorldState, string>;
+  progress!: Table<ProgressEntry, string>;
   settings!: Table<Setting, string>;
   meta!: Table<MetaEntry, string>;
   snapshots!: Table<Snapshot, number>;
@@ -40,10 +43,20 @@ export class AppDB extends Dexie {
       meta: 'key',
       snapshots: '++id, createdAt, reason',
     });
+    // Versión 2: tablas propias del juego (estado del mundo y progresión). Solo añade
+    // tablas nuevas y vacías: las de hábitos y sus datos no cambian.
+    this.version(2).stores({
+      world: 'id',
+      progress: 'key',
+    });
   }
 }
 
-export const USER_TABLES: TableName[] = ['categories', 'habits', 'logs', 'plots', 'inventory', 'settings'];
+/** Tablas con datos del usuario: todas van en la copia de seguridad (hábitos y juego). */
+export const USER_TABLES: TableName[] = TABLE_NAMES;
+
+/** Tablas que muestran el aviso «Guardado». El juego guarda a menudo y tendrá su propio aviso. */
+const NOTICE_TABLES: TableName[] = HABIT_TABLES;
 
 // --- Aviso de guardado automático ---------------------------------------------
 type Listener = (at: Date) => void;
@@ -70,7 +83,7 @@ function notifySaved() {
 
 /** Engancha el aviso «Guardado» a cada escritura confirmada en las tablas del usuario. */
 function watchWrites(db: AppDB) {
-  for (const name of USER_TABLES) {
+  for (const name of NOTICE_TABLES) {
     const table = db.table(name);
     table.hook('creating', function () {
       this.onsuccess = notifySaved;

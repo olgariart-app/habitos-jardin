@@ -118,7 +118,8 @@ export function ProfileDataScreen() {
     run(async () => {
       const undo = await importBackup(db, backup, APP_VERSION);
       await refreshStatus();
-      const fp = await currentFingerprint(db);
+      // Solo se comparan las tablas importadas: una copia antigua no trae datos del juego.
+      const fp = await currentFingerprint(db, summary.scope);
       setModal({
         kind: 'message',
         title: fp === summary.fingerprint ? 'Datos recuperados' : 'Atención',

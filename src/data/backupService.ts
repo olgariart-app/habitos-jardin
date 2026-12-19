@@ -1,6 +1,6 @@
 // Copias de seguridad sobre la base de datos: exportar, importar, instantáneas y borrado.
 import { buildBackup, fingerprint, migrate, type Backup } from '../core/backup/format';
-import { emptyData, type AppData } from '../core/types';
+import { emptyData, tablesOwnedBySchema, type AppData, type TableName } from '../core/types';
 import { USER_TABLES, type AppDB, type Snapshot } from './db';
 import { getMeta, setMeta } from './metaRepo';
 
@@ -20,8 +20,9 @@ export async function hasUserData(db: AppDB): Promise<boolean> {
   return false;
 }
 
-export async function currentFingerprint(db: AppDB): Promise<string> {
-  return fingerprint(await readAllData(db));
+/** Huella de los datos actuales; con `tables`, solo de esas tablas (p. ej. lo que se ha importado). */
+export async function currentFingerprint(db: AppDB, tables?: TableName[]): Promise<string> {
+  return fingerprint(await readAllData(db), tables);
 }
 
 /** Crea la copia que se exportará. Marca la fecha de la última copia al confirmarse. */
@@ -33,10 +34,11 @@ export async function markExported(db: AppDB, at = new Date()): Promise<void> {
   await setMeta(db, 'lastExportAt', at.toISOString());
 }
 
-async function replaceAll(db: AppDB, data: AppData): Promise<void> {
-  // Una sola transacción: o se reemplaza todo, o no cambia nada.
+async function replaceAll(db: AppDB, data: AppData, tables: TableName[] = USER_TABLES): Promise<void> {
+  // Una sola transacción: o se reemplaza todo, o no cambia nada. Las tablas fuera de
+  // `tables` no se tocan (p. ej. el juego al importar una copia antigua).
   await db.transaction('rw', USER_TABLES, async () => {
-    for (const t of USER_TABLES) {
+    for (const t of tables) {
       await db.table(t).clear();
       if (data[t].length) await db.table(t).bulkAdd(data[t] as unknown[]);
     }
@@ -82,7 +84,7 @@ export async function dailySnapshotIfNeeded(db: AppDB, appVersion: string, now =
  */
 export async function importBackup(db: AppDB, backup: Backup, appVersion: string): Promise<Snapshot> {
   const undo = await takeSnapshot(db, 'antes-de-importar', appVersion);
-  await replaceAll(db, backup.data);
+  await replaceAll(db, backup.data, backup.scope ?? USER_TABLES);
   await setMeta(db, 'lastImportAt', new Date().toISOString());
   if (!(await getMeta(db, 'firstDataAt'))) await setMeta(db, 'firstDataAt', new Date().toISOString());
   return undo;
@@ -93,7 +95,8 @@ export async function restoreSnapshot(db: AppDB, id: number, appVersion: string)
   if (!snap) throw new Error('Ese punto de restauración ya no existe.');
   await takeSnapshot(db, 'antes-de-restaurar', appVersion);
   // Un punto guardado con una versión anterior se adapta a la estructura actual.
-  await replaceAll(db, migrate(snap.backup.data, snap.backup.schemaVersion ?? 1));
+  const from = snap.backup.schemaVersion ?? 1;
+  await replaceAll(db, migrate(snap.backup.data, from), tablesOwnedBySchema(from));
 }
 
 /** Borra todos los datos del usuario. Guarda antes una instantánea para poder deshacerlo. */

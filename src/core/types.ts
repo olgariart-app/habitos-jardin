@@ -53,30 +53,28 @@ export type HabitLog = {
   updatedAt: ISODateTime;
 };
 
-export type Plot = {
-  id: string;
-  cropId: string | null;
-  plantedAt: ISODateTime | null;
-};
-
-export type InventoryItem = {
-  itemId: string; // p. ej. 'semilla-zanahoria', 'zanahoria'
-  quantity: number;
-};
+// Los tipos del juego viven en su propio sistema (core/game); aquí solo se reúnen para la copia.
+import type { InventoryItem, Plot, ProgressEntry, WorldState } from './game/types';
+export type { InventoryItem, Plot, ProgressEntry, WorldState };
 
 export type Setting = {
   key: string;
   value: unknown;
 };
 
-/** Todos los datos del usuario que se guardan en una copia de seguridad. */
+/** Todos los datos del usuario que se guardan en una copia de seguridad: hábitos y juego. */
 export type AppData = {
+  // Hábitos
   categories: Category[];
   habits: Habit[];
   logs: HabitLog[];
+  // Ajustes generales de la app
+  settings: Setting[];
+  // Juego
   plots: Plot[];
   inventory: InventoryItem[];
-  settings: Setting[];
+  world: WorldState[];
+  progress: ProgressEntry[];
 };
 
 export type TableName = keyof AppData;
@@ -89,10 +87,33 @@ export const TABLE_KEYS: Record<TableName, string> = {
   plots: 'id',
   inventory: 'itemId',
   settings: 'key',
+  world: 'id',
+  progress: 'key',
 };
 
 export const TABLE_NAMES = Object.keys(TABLE_KEYS) as TableName[];
 
 export function emptyData(): AppData {
-  return { categories: [], habits: [], logs: [], plots: [], inventory: [], settings: [] };
+  return { categories: [], habits: [], logs: [], plots: [], inventory: [], settings: [], world: [], progress: [] };
+}
+
+/** Tablas de cada sistema. Los ajustes son de la app y van con los hábitos. */
+export const HABIT_TABLES: TableName[] = ['categories', 'habits', 'logs', 'settings'];
+export const GAME_TABLES: TableName[] = ['plots', 'inventory', 'world', 'progress'];
+
+/** Tablas que tenía la estructura de datos hasta la versión 2 (antes de separar el juego). */
+export const LEGACY_TABLES: TableName[] = ['categories', 'habits', 'logs', 'plots', 'inventory', 'settings'];
+
+/** Tablas que existen en una copia según la versión de su estructura de datos. */
+export function tablesInSchema(schemaVersion: number): TableName[] {
+  return schemaVersion < 3 ? LEGACY_TABLES : TABLE_NAMES;
+}
+
+/**
+ * Tablas que una copia de esa versión puede sustituir al importarla o restaurarla.
+ * Las copias anteriores a la versión 3 no tenían datos del juego: al importarlas,
+ * el juego se queda como está.
+ */
+export function tablesOwnedBySchema(schemaVersion: number): TableName[] {
+  return schemaVersion < 3 ? HABIT_TABLES : TABLE_NAMES;
 }

@@ -92,6 +92,16 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Fecha seleccionada en grande bajo el título (día en verde, mes, día de la semana y año) | Probada | Cambia al elegir otro día |
 | Botón «+» redondo terracota, flotante abajo a la derecha | Probada | Abre el formulario de siempre; deja espacio al final para no tapar el último hábito |
 
+## Base técnica del videojuego (19 de diciembre)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Separación de sistemas hábitos / juego | Probada | Reglas automáticas en `tests/architecture.test.ts` |
+| Lógica del juego: rutas, movimiento continuo, interacciones, cultivos, inventario | Probada (tests) | Sin escenarios ni cultivos reales todavía |
+| Datos del juego: tablas propias y guardado automático | Probada | Migración de la base de datos probada actualizando desde la versión publicada |
+| Copias con hábitos y juego; las antiguas no tocan el juego | Probada | Exportar, importar y restaurar |
+| Motor 3D con carga diferida y liberación de memoria | Probado en el laboratorio | `/lab.html` solo en desarrollo; «Mi mundo» sigue sin cambios |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |
