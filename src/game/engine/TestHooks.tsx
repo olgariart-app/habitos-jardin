@@ -15,6 +15,7 @@ export function TestHooks() {
     w.__mundo = {
       runtime: () => getRuntime(),
       zoom: () => camera.zoom,
+      render: () => ({ ...gl.info.render }),
       view: () => getRuntime().world?.camera ?? null,
       toScreen: (x: number, z: number, y = 0) => {
         const v = new Vector3(x, y, z).project(camera);

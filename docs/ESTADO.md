@@ -113,6 +113,20 @@ Estados: Pendiente · En desarrollo · Implementada · Probada (tests automátic
 | Guardado de posición al caminar, al cambiar de pestaña y en segundo plano | Probada | |
 | Carga diferida, dibujo bajo demanda, liberación al salir, sin conexión | Probada | 20 entradas y salidas seguidas sin acumular memoria gráfica |
 
+## Nuevo aspecto del jardín (19 de diciembre, versión 0.6.1)
+
+Solo cambia la parte visual, con el estilo acogedor aprobado a partir de la imagen de referencia. La lógica, los datos, las copias de seguridad, la cámara y el personaje no cambian.
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Casa de campo: paredes crema con entramado, tejado de tejas, chimenea, puerta con farolillo, ventanas con contraventanas y jardineras | Probada (iPhone simulado) | Mismo sitio y tamaño; sin interior |
+| Camino de tierra con losas desde la entrada (portillo) a la casa y a las parcelas | Probada | |
+| Tres bancales rectangulares (1,4 × 2 m) con borde de madera | Probada | Mismo resaltado al llegar |
+| Árboles redondos, árboles pequeños, pinos, arbustos (con y sin flores), 18 grupos de flores, rocas | Probada | Se puede llegar a todo el suelo libre (prueba automática) |
+| Valla parcial con portillo, dos farolas, banco, barril, macetas, caseta de pájaros | Probada | |
+| Modelos | Hecho | Una biblioteca GLB original (public/models/jardin.glb, 223 KB) generada con tools/make-garden-glb.mjs; piezas repetidas dibujadas de una vez |
+| Rendimiento | Probado | Misma luz y una sola sombra, sin texturas, dibujo bajo demanda, carga diferida y liberación al salir; pendiente de validar en el iPhone de Olga |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |

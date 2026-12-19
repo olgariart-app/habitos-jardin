@@ -230,6 +230,40 @@ describe('jardín del MVP (datos)', async () => {
     expect(findPath(g, GARDEN_SCENE.spawn, { x: -3.6, z: -5.9 }).length).toBeGreaterThan(0);
     for (const p of interactablesOf(GARDEN_SCENE)) expect(approachPoint(g, p, GARDEN_SCENE.spawn)).not.toBeNull();
   });
+  it('no hay zonas aisladas: desde el inicio se llega a todo el suelo libre', () => {
+    const seen = new Uint8Array(g.n * g.n);
+    const toIdx = (v: number) => Math.floor((v + g.half) / g.cell);
+    const start = toIdx(GARDEN_SCENE.spawn.x) * g.n + toIdx(GARDEN_SCENE.spawn.z);
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      const ix = Math.floor(i / g.n);
+      const iz = i % g.n;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const jx = ix + dx;
+        const jz = iz + dz;
+        if (jx < 0 || jz < 0 || jx >= g.n || jz >= g.n) continue;
+        const j = jx * g.n + jz;
+        if (!seen[j] && !g.blocked[j]) {
+          seen[j] = 1;
+          stack.push(j);
+        }
+      }
+    }
+    let free = 0;
+    let reached = 0;
+    for (let i = 0; i < g.blocked.length; i++) if (!g.blocked[i]) (free++, seen[i] && reached++);
+    expect(reached).toBe(free);
+  });
+  it('cada parcela tiene un punto de llegada pegado a ella y con ruta desde el inicio', () => {
+    for (const p of interactablesOf(GARDEN_SCENE)) {
+      const a = approachPoint(g, p, GARDEN_SCENE.spawn)!;
+      expect(findPath(g, GARDEN_SCENE.spawn, a).length).toBeGreaterThan(0);
+      expect(Math.abs(a.x - p.center.x)).toBeLessThan(1.3);
+      expect(Math.abs(a.z - p.center.z)).toBeLessThan(1.6);
+    }
+  });
   it('vista de cámara guardada: se corrige si no es válida', () => {
     expect(clampView(undefined)).toEqual({ x: 0, z: 0.6, zoom: 1 });
     expect(clampView({ x: 50, z: -50, zoom: 9 })).toEqual({ x: 6, z: -6, zoom: 3.5 });

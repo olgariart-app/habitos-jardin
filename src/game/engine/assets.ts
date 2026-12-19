@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import type { Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { disposeObject } from './dispose';
 
 type Entry = { promise: Promise<Object3D>; scene: Object3D | null; users: number };
@@ -13,7 +14,8 @@ let loader: GLTFLoader | null = null;
 function acquire(url: string): Entry {
   let e = cache.get(url);
   if (!e) {
-    loader ??= new GLTFLoader();
+    // Los modelos del escenario van comprimidos con meshopt (ver tools/make-garden-glb.mjs).
+    loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const entry: Entry = { promise: Promise.resolve(null as unknown as Object3D), scene: null, users: 0 };
     entry.promise = loader.loadAsync(url).then((gltf) => {
       entry.scene = gltf.scene;
