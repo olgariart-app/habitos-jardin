@@ -7,7 +7,7 @@ import { approachPoint, interactableAt, interactablesOf } from '../src/core/game
 import { addItem, quantityOf, removeItem } from '../src/core/game/inventory';
 import { step, WALK_SPEED, type Walker } from '../src/core/game/movement';
 import { buildNavGrid, findPath, isWalkable, navGridFor } from '../src/core/game/navigation';
-import { newWorld, sanitizeWorld } from '../src/core/game/world';
+import { newWorld, placeCharacter, sanitizeWorld, shouldSavePosition } from '../src/core/game/world';
 
 const scene: SceneDef = {
   id: 'prueba',
@@ -143,5 +143,76 @@ describe('mundo', () => {
   it('sin escenarios registrados todavía, no se toca lo guardado', () => {
     const w = { ...newWorld('x'), sceneId: 'otro' };
     expect(sanitizeWorld(w, 'y')).toBe(w);
+  });
+});
+
+describe('curvas suaves en las esquinas', () => {
+  // Recorre una ruta real alrededor del muro fotograma a fotograma (60 por segundo).
+  const walk = (from = { x: -3, z: 0 }, to = { x: 3, z: 0 }) => {
+    let w: Walker = { character: { position: from, facing: 0 }, path: findPath(grid, from, to) };
+    const pos = [from];
+    let arrivals = 0;
+    for (let i = 0; i < 2000 && w.path.length; i++) {
+      const r = step(w, 1 / 60);
+      if (r.arrived) arrivals++;
+      w = r.walker;
+      pos.push(w.character.position);
+    }
+    return { pos, arrivals, end: w.character.position };
+  };
+  const { pos, arrivals, end } = walk();
+  it('llega exactamente al destino y avisa una vez', () => {
+    expect(end).toEqual({ x: 3, z: 0 });
+    expect(arrivals).toBe(1);
+  });
+  it('nunca se acerca a menos de 15 cm del obstáculo (no lo atraviesa)', () => {
+    const tight = buildNavGrid(scene, 0.15);
+    expect(pos.every((p) => isWalkable(tight, p))).toBe(true);
+  });
+  it('velocidad constante: sin saltos ni frenazos', () => {
+    const d = pos.slice(1, -1).map((p, i) => Math.hypot(p.x - pos[i].x, p.z - pos[i].z));
+    const v = WALK_SPEED / 60;
+    expect(Math.max(...d)).toBeLessThanOrEqual(v + 1e-9);
+    expect(Math.min(...d.slice(1))).toBeGreaterThan(v * 0.5);
+  });
+  it('sin cambios bruscos de dirección: en cada fotograma gira poco', () => {
+    const dir = pos.slice(1).map((p, i) => Math.atan2(p.x - pos[i].x, p.z - pos[i].z));
+    const turns = dir.slice(1).map((a, i) => Math.abs(Math.atan2(Math.sin(a - dir[i]), Math.cos(a - dir[i]))));
+    // Antes, en cada esquina giraba de golpe ~45-90°; ahora reparte el giro en varios fotogramas.
+    expect(Math.max(...turns)).toBeLessThan(0.35);
+  });
+});
+
+describe('recolocación al cargar', () => {
+  const spawn = scene.spawn;
+  it('si la posición guardada es válida, no la toca', () => {
+    const c = { position: { x: -2.13, z: 1.77 }, facing: 1 };
+    const r = placeCharacter(c, grid, spawn);
+    expect(r.moved).toBe(false);
+    expect(r.character).toBe(c);
+  });
+  it('si ahora hay un obstáculo encima, va al punto libre más cercano', () => {
+    const r = placeCharacter({ position: { x: 0.1, z: 1 }, facing: 1 }, grid, spawn);
+    expect(r.moved).toBe(true);
+    expect(isWalkable(grid, r.character.position)).toBe(true);
+    expect(Math.hypot(r.character.position.x - 0.1, r.character.position.z - 1)).toBeLessThan(1.2);
+    expect(r.character.facing).toBe(1);
+  });
+  it('fuera del escenario o con datos imposibles vuelve al punto de inicio', () => {
+    expect(placeCharacter({ position: { x: 99, z: 0 }, facing: 0 }, grid, spawn).character.position).toEqual(spawn);
+    expect(placeCharacter({ position: { x: NaN, z: 0 }, facing: NaN }, grid, spawn).character).toEqual({ position: spawn, facing: 0 });
+  });
+});
+
+describe('guardado ligero de la posición', () => {
+  it('mientras camina guarda como mucho cada 2 s y solo si se ha movido', () => {
+    expect(shouldSavePosition(null, { x: 0, z: 0 }, 0, 0)).toBe(true);
+    expect(shouldSavePosition({ x: 0, z: 0 }, { x: 1, z: 0 }, 0, 1000)).toBe(false);
+    expect(shouldSavePosition({ x: 0, z: 0 }, { x: 1, z: 0 }, 0, 2000)).toBe(true);
+    expect(shouldSavePosition({ x: 0, z: 0 }, { x: 0.01, z: 0 }, 0, 9000)).toBe(false);
+  });
+  it('al salir guarda ya, si se ha movido', () => {
+    expect(shouldSavePosition({ x: 0, z: 0 }, { x: 1, z: 0 }, 0, 10, true)).toBe(true);
+    expect(shouldSavePosition({ x: 0, z: 0 }, { x: 0, z: 0 }, 0, 10, true)).toBe(false);
   });
 });

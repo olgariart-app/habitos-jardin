@@ -29,7 +29,8 @@ export function GameCanvas({ children, background = '#f3ece0' }: { children: Rea
       gl.current = null;
       if (r) {
         r.dispose();
-        r.forceContextLoss(); // Safari libera la memoria gráfica de inmediato
+        // Safari libera la memoria gráfica de inmediato (si no se ha liberado ya).
+        if (!r.getContext().isContextLost()) r.forceContextLoss();
       }
     },
     [],

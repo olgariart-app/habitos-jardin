@@ -201,4 +201,37 @@ describe('copias de seguridad con hábitos y juego', () => {
     const expected = (await sha256(canonicalStringify(legacy))).slice(0, 12);
     expect(await currentFingerprint(db)).toBe(expected);
   });
+
+  it('si la importación falla a mitad, no queda ningún dato modificado', async () => {
+    await loadTestData(db, 4);
+    await saveWorld(db, WORLD);
+    const before = await readAllData(db);
+    const fpBefore = await currentFingerprint(db);
+
+    // Copia que pasa por todas las tablas y falla en la última («progress»): dos filas con
+    // la misma clave. Para entonces ya se habrían borrado y escrito hábitos, registros…
+    const other = createDB(`other-${n}`);
+    await other.open();
+    await loadTestData(other, 9);
+    const good = await createBackup(other, '0.5.0');
+    other.close();
+    await Dexie.delete(other.name);
+    const broken = { ...good, data: { ...good.data, progress: [{ key: 'x', value: 1 }, { key: 'x', value: 2 }] } };
+
+    await expect(importBackup(db, broken, '0.5.0')).rejects.toThrow();
+    const after = await readAllData(db);
+    for (const t of Object.keys(before) as (keyof typeof before)[]) expect(after[t]).toEqual(before[t]);
+    expect(await currentFingerprint(db)).toBe(fpBefore);
+  });
+
+  it('si restaurar un punto falla a mitad, tampoco queda nada modificado', async () => {
+    await loadTestData(db, 4);
+    const snap = await takeSnapshot(db, 'diaria', '0.5.0');
+    await db.snapshots.update(snap.id!, { backup: { ...snap.backup, data: { ...snap.backup.data, progress: [{ key: 'x', value: 1 }, { key: 'x', value: 2 }] } } });
+    await saveWorld(db, WORLD);
+    const before = await readAllData(db);
+    await expect(restoreSnapshot(db, snap.id!, '0.5.0')).rejects.toThrow();
+    expect(await readAllData(db)).toEqual(before);
+  });
 });
+

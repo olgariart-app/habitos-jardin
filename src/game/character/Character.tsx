@@ -8,7 +8,15 @@ import { step } from '../../core/game/movement';
 import { useModel } from '../engine/assets';
 import { getRuntime, setRuntime, useRuntime } from '../engine/runtime';
 
-export function Character({ modelUrl = null, onArrive }: { modelUrl?: string | null; onArrive?: () => void }) {
+export function Character({
+  modelUrl = null,
+  onArrive,
+  onMove,
+}: {
+  modelUrl?: string | null;
+  onArrive?: () => void;
+  onMove?: () => void; // en cada paso mientras camina (quien lo recibe decide si guarda)
+}) {
   const ref = useRef<Group>(null);
   const phase = useRef(0);
   const invalidate = useThree((s) => s.invalidate);
@@ -25,7 +33,10 @@ export function Character({ modelUrl = null, onArrive }: { modelUrl?: string | n
       setRuntime({ walker: r.walker });
       phase.current += Math.min(dt, 0.1) * 14;
       if (r.arrived) onArrive?.();
-      else invalidate(); // siguiente fotograma solo mientras camina
+      else {
+        onMove?.();
+        invalidate();
+      } // siguiente fotograma solo mientras camina
     }
     const { position, facing } = r.walker.character;
     const bob = r.moving && !r.arrived ? Math.abs(Math.sin(phase.current)) * 0.07 : 0;

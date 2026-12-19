@@ -13,7 +13,8 @@ src/
       types.ts          Mundo, personaje, parcelas, inventario, progresión
       catalog/          Fichas ampliables: escenarios, cultivos, objetos
       navigation.ts     Cuadrícula interna + A* + suavizado de rutas
-      movement.ts       Movimiento continuo a lo largo de la ruta
+      movement.ts       Movimiento continuo; sigue un punto 40 cm por delante en la ruta,
+                        así redondea las esquinas sin frenar ni girar de golpe
       interactions.ts   Qué hay en el punto tocado y dónde ponerse para usarlo
       crops.ts          Crecimiento por hora de siembra, plantar, recoger
       inventory.ts      Añadir y gastar objetos
@@ -52,9 +53,13 @@ src/
 - Copia de seguridad, estructura 3: un único archivo con todas las tablas.
 - Al importar o restaurar una copia de la estructura 1 o 2 (sin juego) solo se sustituyen las
   tablas de hábitos; el juego se queda como está.
-- El guardado del juego agrupa cambios seguidos y guarda al llegar a un sitio, al pasar la
-  app a segundo plano y al salir de «Mi mundo». No escribe en cada fotograma ni muestra el
-  aviso «Guardado» de los hábitos.
+- El guardado del juego agrupa cambios seguidos. La posición se guarda mientras camina (como
+  mucho cada 2 s y solo si se ha movido 5 cm o más), al llegar a un sitio y, si da tiempo, al
+  salir de «Mi mundo» o pasar la app a segundo plano. Siempre la posición real, nunca el
+  destino. No escribe en cada fotograma ni muestra el aviso «Guardado» de los hábitos.
+- Al cargar, si la posición guardada ya no se puede pisar (escenario cambiado, fuera del mapa
+  o datos imposibles), el personaje pasa al punto libre más cercano; si es válida no se toca.
+- Importar o restaurar es una sola transacción: si algo falla a mitad, no cambia nada.
 
 ## Rendimiento (iPhone)
 

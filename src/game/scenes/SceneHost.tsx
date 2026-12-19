@@ -8,7 +8,7 @@ import { TapSurface } from '../interaction/TapSurface';
 import { goTo } from '../interaction/controller';
 import { sceneViewFor } from './registry';
 
-export function SceneHost({ scene, onArrive }: { scene: SceneDef; onArrive: () => void }) {
+export function SceneHost({ scene, onArrive, onMove }: { scene: SceneDef; onArrive: () => void; onMove?: () => void }) {
   const View = sceneViewFor(scene.id);
   return (
     <>
@@ -26,7 +26,7 @@ export function SceneHost({ scene, onArrive }: { scene: SceneDef; onArrive: () =
         </mesh>
       )}
       <TapSurface size={scene.size} onTap={(p) => goTo(scene, p)} />
-      <Character onArrive={onArrive} />
+      <Character onArrive={onArrive} onMove={onMove} />
     </>
   );
 }
