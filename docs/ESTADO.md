@@ -132,7 +132,7 @@ Solo cambia la parte visual, con el estilo acogedor aprobado a partir de la imag
 | Funcionalidad | Estado | Notas |
 | --- | --- | --- |
 | Farola quitada del jardín | Hecho | |
-| Bosque alrededor del jardín (solo visual), en pantalla completa | Prueba | Solo con el enlace `…/#/mundo?bosque`; la versión normal no cambia |
+| Bosque alrededor del jardín (solo visual), en pantalla completa | Prueba, aparcada | Olga decidió (20 dic) dejar el jardín sin bosque de momento. Sigue solo en el enlace `…/#/mundo?bosque`; la versión normal no lo muestra |
 | El personaje no sale del cuadrado desbloqueado | Probado | Tocar el bosque no da órdenes; la zona de paseo no cambia |
 
 ## Dirección artística del juego y jardín inicial (20 de diciembre, versión 0.7.0)
