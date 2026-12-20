@@ -12,7 +12,14 @@ export type Obstacle = Shape & { id: string };
  * Parcela de un escenario: su id (único en todo el juego, porque es la clave con la que se
  * guarda lo plantado), su nombre y su posición propia. No depende de ningún modelo 3D.
  */
-export type PlotSlot = { id: string; name: string; center: Vec2; size: number };
+export type PlotSlot = {
+  id: string;
+  name: string;
+  center: Vec2;
+  size: number; // lado de la zona que se toca si la parcela es cuadrada
+  w?: number; // ancho y fondo, si no es cuadrada
+  d?: number;
+};
 
 export type SceneDef = {
   id: string;

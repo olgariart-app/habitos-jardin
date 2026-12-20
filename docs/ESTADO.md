@@ -185,6 +185,14 @@ Sin recolección, inventario, riego, abono, penalizaciones ni más cultivos.
 | Se conserva al cerrar, cambiar de pestaña, salir de Mi mundo, actualizar, sin conexión y en copias | Probada | Copias de versiones anteriores siguen valiendo |
 | En el iPhone de Olga | Pendiente de validar | |
 
+## Ajustes tras probarlo (20 de diciembre, versión 0.9.1)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Zona de toque de cada parcela más grande (incluye el borde y las hojas) | Probada | Arregla que costara elegir la parcela 2; pendiente de confirmar en el iPhone |
+| Contador encima de cada parcela plantada, sin tocarla («2 h 35 min», «45 min 12 s», «¡Lista!») | Probada | HTML encima del jardín: no lo redibuja cada segundo |
+| Lista para recoger: sin «Quitar cultivo» ni nada que parezca un botón | Probada | La recolección llegará en la siguiente fase |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |

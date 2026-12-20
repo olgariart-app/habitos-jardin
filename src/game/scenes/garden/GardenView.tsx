@@ -213,16 +213,20 @@ function Plots({
         const on = highlight === p.id;
         return (
           <group key={p.id} position={[p.center.x, 0, p.center.z]} name={p.id}>
+            <mesh position={[0, 0.08, 0]} receiveShadow material={on ? mats.on : mats.off}>
+              <boxGeometry args={[w, 0.16, d]} />
+            </mesh>
+            {/* Zona de toque invisible, algo mayor que el bancal y con la altura de lo plantado:
+                tocar el borde o las hojas también elige la parcela. */}
             <mesh
-              position={[0, 0.08, 0]}
-              receiveShadow
-              material={on ? mats.on : mats.off}
+              position={[0, 0.45, 0]}
               onClick={(e: ThreeEvent<MouseEvent>) => {
                 e.stopPropagation();
                 if (!isGesturing()) onTap(p.center);
               }}
             >
-              <boxGeometry args={[w, 0.16, d]} />
+              <boxGeometry args={[PLOT_W + 0.3, 0.9, PLOT_D + 0.3]} />
+              <meshBasicMaterial visible={false} />
             </mesh>
             {/* Surcos */}
             {FURROWS.map((x) => (

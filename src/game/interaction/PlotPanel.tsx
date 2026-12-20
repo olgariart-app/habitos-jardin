@@ -138,18 +138,15 @@ export function PlotPanel({
                 {countdownText(growth.remainingMs)}
               </strong>
             )}
-            {growth?.ready && (
-              <span className="plot-ready" aria-hidden="true">
-                ✓
-              </span>
-            )}
           </div>
           {growth && !growth.ready && (
             <div className="plot-bar" aria-hidden="true">
               <i style={{ width: `${Math.round(growth.progress * 100)}%` }} />
             </div>
           )}
-          {confirming ? (
+          {growth?.ready ? (
+            plot.plantedAt && <div className="plot-foot">{plantedText(plot.plantedAt, now)}</div>
+          ) : confirming ? (
             <div className="plot-confirm">
               <span>¿Quitar {crop ? `la ${crop.name.toLowerCase()}` : 'el cultivo'}? La parcela quedará vacía.</span>
               <div>

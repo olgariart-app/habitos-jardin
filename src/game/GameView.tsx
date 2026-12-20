@@ -17,6 +17,7 @@ import { getDB } from '../data/db';
 import { createAutosaver } from '../data/game/autosave';
 import { listPlots, loadWorld, plantCrop, removeCrop, saveWorld } from '../data/game/gameRepo';
 import { GameCanvas } from './engine/GameCanvas';
+import { PlotLabels, PlotLabelTracker } from './crops/PlotLabels';
 import { PlotPanel } from './interaction/PlotPanel';
 import { getRuntime, resetRuntime, setRuntime } from './engine/runtime';
 import { SceneHost } from './scenes/SceneHost';
@@ -123,7 +124,9 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
     <>
       <GameCanvas>
         <SceneHost scene={scene} onArrive={onArrive} onMove={() => savePosition(false)} view={world.camera} onViewChange={onViewChange} />
+        <PlotLabelTracker scene={scene} />
       </GameCanvas>
+      <PlotLabels scene={scene} />
       <PlotPanel scene={scene} onPlant={onPlant} onRemove={onRemove} />
     </>
   );
