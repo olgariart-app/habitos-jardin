@@ -35,13 +35,7 @@ const pct = (c: number, e: number) => (e === 0 ? null : Math.round((c / e) * 100
  * (una semana que empieza en un mes y acaba en el siguiente cuenta en el siguiente).
  * Los periodos sin terminar solo cuentan si ya están cumplidos.
  */
-export function rangeStats(
-  habits: Habit[],
-  logs: HabitLog[],
-  range: Range,
-  today: ISODate,
-  weekStartsOn: WeekStart,
-): RangeStats {
+export function rangeStats(habits: Habit[], logs: HabitLog[], range: Range, today: ISODate, weekStartsOn: WeekStart): RangeStats {
   const byHabit = groupLogs(logs);
   const perHabit = habits.map((h) => {
     const periods = periodsEndingIn(h, byHabit.get(h.id) ?? [], range.start, range.end, today, weekStartsOn);
@@ -155,14 +149,7 @@ export type PeriodSummary = {
  * cada objetivo cuenta una vez, en el periodo donde termina, y lo que aún no ha terminado
  * solo cuenta si ya está cumplido. En la vista semanal no entran los objetivos mensuales.
  */
-export function periodSummary(
-  habits: Habit[],
-  logs: HabitLog[],
-  range: Range,
-  view: 'week' | 'month',
-  today: ISODate,
-  weekStartsOn: WeekStart,
-): PeriodSummary {
+export function periodSummary(habits: Habit[], logs: HabitLog[], range: Range, view: 'week' | 'month', today: ISODate, weekStartsOn: WeekStart): PeriodSummary {
   const byHabit = groupLogs(logs);
   const acc: Record<GoalGroup, { c: number; e: number }> = {
     daily: { c: 0, e: 0 },
@@ -208,13 +195,7 @@ export type DayActivity = {
  * además, las sesiones hechas de hábitos semanales, mensuales o cada X días (suman ese día;
  * los días sin sesión no se penalizan por ellos).
  */
-export function dayActivity(
-  habits: Habit[],
-  logs: HabitLog[],
-  day: ISODate,
-  today: ISODate,
-  weekStartsOn: WeekStart,
-): DayActivity {
+export function dayActivity(habits: Habit[], logs: HabitLog[], day: ISODate, today: ISODate, weekStartsOn: WeekStart): DayActivity {
   const items: DayItem[] = [];
   if (compareDays(day, today) > 0) return { items, done: 0, total: 0, rate: null };
   for (const h of habits) {

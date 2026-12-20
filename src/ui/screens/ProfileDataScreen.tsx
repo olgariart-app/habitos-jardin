@@ -31,6 +31,7 @@ const TABLE_LABELS: Record<string, string> = {
   progress: 'Progreso del juego',
   ledger: 'Registro de monedas',
   layout: 'Distribución del jardín',
+  collection: 'Decoración y ropa',
 };
 
 const REASON_LABELS: Record<Snapshot['reason'], string> = {

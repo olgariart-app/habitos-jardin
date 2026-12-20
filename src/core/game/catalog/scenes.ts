@@ -25,6 +25,36 @@ export type MovableDef = {
   access?: Vec2;
 };
 
+/**
+ * Algo con lo que se puede interactuar (además de las parcelas): una puerta, una escalera, la
+ * salida hacia otra zona, una estación de cocina, el escaparate o una tienda. Solo datos.
+ * - `stand`: dónde se pone el personaje para usarlo (si falta, junto a cualquiera de sus lados).
+ * - `travel`: si lleva a otra zona, a cuál y junto a qué elemento de esa zona aparece.
+ * - `owner`: elemento movible con el que se mueve (la puerta va con la casa).
+ */
+export type InteractableKind = 'puerta' | 'salida' | 'escalera' | 'estacion' | 'escaparate' | 'tienda';
+export type InteractableDef = {
+  id: string;
+  kind: InteractableKind;
+  name: string;
+  center: Vec2;
+  w: number;
+  d: number;
+  height?: number; // alto de la zona que se toca (m)
+  stand?: Vec2;
+  owner?: string;
+  travel?: { sceneId: string; arriveAt: string };
+  action?: string; // texto del botón («Entrar», «Subir al loft»…)
+  machineId?: string; // estación: qué máquina hay en este hueco
+  slots?: { id: string; at: Vec2 }[]; // escaparate: huecos para exponer (relativos al centro)
+};
+
+/** Mueble fijo de una zona (mesas, sillas, cama…): id, aspecto y sitio, independiente del modelo. */
+export type FurnitureDef = { id: string; model: string; center: Vec2; rot?: number; w: number; d: number; blocks?: boolean };
+
+/** Hueco reservado para algo futuro (p. ej. otra máquina de cocina): se ve libre y no se usa. */
+export type ReservedSpot = { id: string; center: Vec2; w: number; d: number; requirement: string };
+
 /** Franja que tiene que quedar libre (un camino): ningún elemento movible puede taparla. */
 export type ClearStrip = { from: Vec2; to: Vec2; width: number };
 
@@ -53,7 +83,24 @@ export type SceneDef = {
   movables?: MovableDef[]; // lo que se puede cambiar de sitio (modo de edición)
   keepClear?: ClearStrip[]; // caminos que no se pueden tapar
   placeStep?: number; // paso de la cuadrícula interna de colocación (metros)
+  interactables?: InteractableDef[]; // puertas, salidas, estaciones, escaparate…
+  furniture?: FurnitureDef[]; // muebles fijos
+  reserved?: ReservedSpot[]; // huecos para el futuro
+  decorZone?: boolean; // se puede decorar (modo de edición con decoración)
+  editLabel?: string; // cómo se nombra en el modo de edición («el jardín», «el loft»…)
+  viewZoom?: number; // zoom inicial de la cámara al entrar (1 = vista general)
+  kindOf?: 'exterior' | 'interior';
 };
+
+/** Obstáculos de los muebles fijos (los que estorban el paso). */
+export function furnitureObstacles(list: FurnitureDef[]): Obstacle[] {
+  return list
+    .filter((f) => f.blocks !== false)
+    .map((f) => {
+      const turned = Math.round((f.rot ?? 0) / (Math.PI / 2)) % 2 !== 0;
+      return { kind: 'rect', id: f.id, center: f.center, w: turned ? f.d : f.w, d: turned ? f.w : f.d };
+    });
+}
 
 /** Zona en la que empieza el juego (el jardín). Puede haber más zonas, cada una con su ficha. */
 export const DEFAULT_SCENE_ID = 'jardin';

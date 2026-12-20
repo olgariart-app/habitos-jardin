@@ -5,18 +5,7 @@
 // tiempo se calcula con la regla que tenía entonces. Los días en pausa, los archivados
 // y los anteriores al inicio no cuentan.
 import type { Frequency, Habit, HabitLog, ISODate, Target } from '../types';
-import {
-  addDays,
-  compareDays,
-  daysBetween,
-  endOfMonth,
-  endOfWeek,
-  isoWeekday,
-  localDay,
-  startOfMonth,
-  startOfWeek,
-  type WeekStart,
-} from './dates';
+import { addDays, compareDays, daysBetween, endOfMonth, endOfWeek, isoWeekday, localDay, startOfMonth, startOfWeek, type WeekStart } from './dates';
 
 export type Period = { start: ISODate; end: ISODate };
 
@@ -159,13 +148,7 @@ export function isDayDone(h: Habit, log: HabitLog | undefined): boolean {
  * `logs`: registros de este hábito (cualquier fecha). `today`: hoy, para saber si
  * el periodo sigue abierto.
  */
-export function progressOn(
-  h: Habit,
-  logs: HabitLog[],
-  day: ISODate,
-  today: ISODate,
-  weekStartsOn: WeekStart,
-): PeriodProgress {
+export function progressOn(h: Habit, logs: HabitLog[], day: ISODate, today: ISODate, weekStartsOn: WeekStart): PeriodProgress {
   const s = segmentOn(h, day);
   const f = s.frequency;
   const period = periodFor(f, s.start, day, weekStartsOn);
@@ -206,20 +189,12 @@ export function progressOn(
       break;
   }
 
-  const state: PeriodState =
-    value >= goal ? 'cumplido' : compareDays(today, period.end) <= 0 ? 'en-curso' : 'no-cumplido';
+  const state: PeriodState = value >= goal ? 'cumplido' : compareDays(today, period.end) <= 0 ? 'en-curso' : 'no-cumplido';
   return { period, value, goal, unit, state, interrupted, kind: f.kind };
 }
 
 /** Recorre los periodos distintos que tocan días activos entre `from` y `to`. */
-function eachPeriod(
-  h: Habit,
-  logs: HabitLog[],
-  from: ISODate,
-  to: ISODate,
-  today: ISODate,
-  weekStartsOn: WeekStart,
-): PeriodProgress[] {
+function eachPeriod(h: Habit, logs: HabitLog[], from: ISODate, to: ISODate, today: ISODate, weekStartsOn: WeekStart): PeriodProgress[] {
   const out: PeriodProgress[] = [];
   const seen = new Set<string>();
   const start = compareDays(from, h.startDate) < 0 ? h.startDate : from;
@@ -243,14 +218,7 @@ function eachPeriod(
  * Periodos del hábito que terminan dentro de [from, to]. Un periodo sin terminar
  * (acaba hoy o después) solo se incluye si ya está cumplido: nunca cuenta como fallo.
  */
-export function periodsEndingIn(
-  h: Habit,
-  logs: HabitLog[],
-  from: ISODate,
-  to: ISODate,
-  today: ISODate,
-  weekStartsOn: WeekStart,
-): PeriodProgress[] {
+export function periodsEndingIn(h: Habit, logs: HabitLog[], from: ISODate, to: ISODate, today: ISODate, weekStartsOn: WeekStart): PeriodProgress[] {
   return eachPeriod(h, logs, from, to, today, weekStartsOn).filter(
     (p) => compareDays(p.period.end, from) >= 0 && compareDays(p.period.end, to) <= 0 && p.state !== 'en-curso',
   );

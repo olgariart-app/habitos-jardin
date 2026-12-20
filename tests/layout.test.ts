@@ -8,7 +8,7 @@ import type { SceneDef } from '../src/core/game/catalog/scenes';
 import type { Vec2 } from '../src/core/game/types';
 
 const scene = GARDEN_SCENE;
-const plotsOf = (s = scene) => interactablesOf(s);
+const plotsOf = (s = scene) => interactablesOf(s).filter((t) => t.kind === 'plot');
 const pathLength = (from: Vec2, path: Vec2[]) =>
   path.reduce((n, p, i) => n + Math.hypot(p.x - (i ? path[i - 1] : from).x, p.z - (i ? path[i - 1] : from).z), 0);
 

@@ -101,9 +101,7 @@ export async function resumeHabit(id: string, db = getDB(), today = localDay()):
 
 function closePauses(h: Habit, today: ISODate): Habit['pauses'] {
   const until = addDays(today, -1);
-  return (h.pauses ?? [])
-    .map((p) => (p.to === null ? { ...p, to: until } : p))
-    .filter((p) => compareDays(p.to!, p.from) >= 0);
+  return (h.pauses ?? []).map((p) => (p.to === null ? { ...p, to: until } : p)).filter((p) => compareDays(p.to!, p.from) >= 0);
 }
 
 /** «Eliminar» = archivar: deja de aparecer, pero conserva su historial y se puede recuperar. */
@@ -151,7 +149,13 @@ export async function createCategory(name: string, db = getDB(), color?: string)
   if (!clean) throw new Error('Escribe un nombre para la categoría.');
   const all = await db.categories.toArray();
   if (all.some((c) => c.name.toLowerCase() === clean.toLowerCase())) throw new Error('Ya existe esa categoría.');
-  const c: Category = { id: newId(), name: clean, color: color ?? CATEGORY_COLORS[all.length % CATEGORY_COLORS.length], order: all.length, createdAt: nowIso() };
+  const c: Category = {
+    id: newId(),
+    name: clean,
+    color: color ?? CATEGORY_COLORS[all.length % CATEGORY_COLORS.length],
+    order: all.length,
+    createdAt: nowIso(),
+  };
   await db.categories.add(c);
   await markFirstData(db);
   return c.id;

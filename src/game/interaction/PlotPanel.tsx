@@ -43,7 +43,7 @@ export function countdownText(ms: number): string {
  * Hora actual, renovada cada segundo mientras el panel está abierto y al volver a la app.
  * Solo vuelve a pintar el panel (HTML), nunca el jardín 3D.
  */
-function useNow(on: boolean): Date {
+export function useNow(on: boolean): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (!on) return;

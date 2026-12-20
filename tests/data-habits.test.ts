@@ -141,7 +141,15 @@ describe('puesta al día al abrir la app', () => {
     await ensureDefaultCategories(db);
     expect(await db.categories.count()).toBe(7);
     // hábito antiguo: se adapta y se guarda antes un punto de restauración
-    await db.habits.add({ ...(base as object), id: 'viejo', frequency: { kind: 'timesPerWeek', times: 3 }, order: 1, archivedAt: null, createdAt: '', updatedAt: '' } as never);
+    await db.habits.add({
+      ...(base as object),
+      id: 'viejo',
+      frequency: { kind: 'timesPerWeek', times: 3 },
+      order: 1,
+      archivedAt: null,
+      createdAt: '',
+      updatedAt: '',
+    } as never);
     expect(await upgradeLocalData(db, 'test')).toBe(1);
     expect((await db.habits.get('viejo'))?.frequency).toEqual({ kind: 'daysPerWeek', days: 3 });
     expect((await listSnapshots(db)).some((s) => s.reason === 'antes-de-actualizar')).toBe(true);

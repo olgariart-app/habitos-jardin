@@ -7,13 +7,16 @@ import { getShop, sellPriceOf, WELCOME_GIFT } from './catalog/economy';
 import { getItem } from './catalog/items';
 import { isEmpty, plant, plotGrowth, clearPlot } from './crops';
 import { applyItemChanges, quantityOf, type InventoryError } from './inventory';
-import type { InventoryItem, ItemDelta, LedgerKind, Plot } from './types';
+import { getDecor } from './catalog/decor';
+import type { InventoryItem, ItemDelta, LedgerKind, OwnedItem, Plot } from './types';
 
 export type EconomyState = {
   coins: number;
   items: InventoryItem[];
   capacity: number;
   giftGiven: boolean;
+  /** Decoración y ropa compradas (no ocupan casillas del inventario). */
+  owned: OwnedItem[];
 };
 
 export type EconomyError =
@@ -26,20 +29,26 @@ export type EconomyError =
   | 'vacia'
   | 'no-madura'
   | 'cultivo-desconocido'
-  | 'sin-semillas';
+  | 'sin-semillas'
+  | 'ya-lo-tienes'
+  | 'ocupado'
+  | 'no-lista'
+  | 'no-disponible';
 
 export type Change = {
   kind: LedgerKind;
   coins: number; // monedas que entran (+) o salen (−)
   items: ItemDelta[];
   plot?: Plot; // parcela cambiada (plantar o recoger)
+  owned?: ItemDelta[]; // decoración y ropa que entra (+) o sale (−) de la colección
+  progress?: { key: string; value: unknown }[]; // otros datos del juego que cambian a la vez (cocina, escaparate)
 };
 
 export type EconomyResult =
-  | { ok: true; state: EconomyState; change: Change; changedItems: InventoryItem[] }
+  | { ok: true; state: EconomyState; change: Change; changedItems: InventoryItem[]; changedOwned?: OwnedItem[] }
   | { ok: false; reason: EconomyError; message: string };
 
-const fail = (reason: EconomyError, message: string): EconomyResult => ({ ok: false, reason, message });
+export const fail = (reason: EconomyError, message: string): EconomyResult => ({ ok: false, reason, message });
 
 const MESSAGES: Record<InventoryError, string> = {
   'sin-espacio': 'No queda espacio en el inventario. Vende algo para hacer sitio.',
@@ -54,7 +63,29 @@ export function transact(state: EconomyState, change: Change): EconomyResult {
   if (coins < 0) return fail('sin-monedas', 'No tienes monedas suficientes.');
   const inv = applyItemChanges(state.items, change.items, state.capacity);
   if (!inv.ok) return fail(inv.reason, MESSAGES[inv.reason]);
-  return { ok: true, state: { ...state, coins, items: inv.items }, change, changedItems: inv.changed };
+  // La colección no tiene casillas: solo se comprueba que no quede nada en negativo.
+  let owned = state.owned ?? [];
+  const changedOwned: OwnedItem[] = [];
+  for (const d of change.owned ?? []) {
+    if (!Number.isInteger(d.quantity) || d.quantity === 0) return fail('cantidad-no-valida', MESSAGES['cantidad-no-valida']);
+    const now = (owned.find((o) => o.itemId === d.itemId)?.quantity ?? 0) + d.quantity;
+    if (now < 0) return fail('sin-unidades', MESSAGES['sin-unidades']);
+    owned = [...owned.filter((o) => o.itemId !== d.itemId), ...(now > 0 ? [{ itemId: d.itemId, quantity: now }] : [])];
+    changedOwned.push({ itemId: d.itemId, quantity: now });
+  }
+  return { ok: true, state: { ...state, coins, items: inv.items, owned }, change, changedItems: inv.changed, changedOwned };
+}
+
+/** Comprar decoración o ropa en el bazar: entra en la colección (no se coloca sola). */
+export function buyDecor(state: EconomyState, decorId: string, quantity: number): EconomyResult {
+  const def = getDecor(decorId);
+  if (!def) return fail('no-a-la-venta', 'Ese objeto no está a la venta aquí.');
+  if (!positive(quantity)) return fail('cantidad-no-valida', MESSAGES['cantidad-no-valida']);
+  const have = (state.owned ?? []).find((o) => o.itemId === decorId)?.quantity ?? 0;
+  if (def.unique && have + quantity > 1) return fail('ya-lo-tienes', `Ya tienes ${def.name.toLowerCase()}.`);
+  const cost = def.price * quantity;
+  if (cost > state.coins) return fail('sin-monedas', `Te faltan ${cost - state.coins} monedas para esta compra.`);
+  return transact(state, { kind: 'compra-deco', coins: -cost, items: [], owned: [{ itemId: decorId, quantity }] });
 }
 
 /** Regalo de bienvenida: monedas y semillas juntas, una sola vez. */

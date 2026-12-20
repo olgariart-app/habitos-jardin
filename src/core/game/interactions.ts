@@ -1,14 +1,19 @@
 // Interacciones con el entorno: qué hay en el punto tocado y dónde debe ponerse el
 // personaje para usarlo. Lógica pura; la escena 3D solo traduce el toque a un punto.
-import type { SceneDef } from './catalog/scenes';
-import { CHARACTER_RADIUS, costAt, nearestWalkable, walkableCellsNear, walkCosts, type NavGrid } from './navigation';
+import type { InteractableDef, SceneDef } from './catalog/scenes';
+import { CHARACTER_RADIUS, costAt, isWalkable, nearestWalkable, walkableCellsNear, walkCosts, type NavGrid } from './navigation';
 import type { Vec2 } from './types';
 
-export type Interactable = { kind: 'plot'; id: string; center: Vec2; size: number; w: number; d: number };
+export type Interactable =
+  | { kind: 'plot'; id: string; center: Vec2; size: number; w: number; d: number; stand?: undefined }
+  | ({ size: number } & InteractableDef);
 
-/** Elementos con los que se puede interactuar en un escenario. Se ampliará con más tipos. */
+/** Elementos con los que se puede interactuar en un escenario: parcelas y lo que diga su ficha. */
 export function interactablesOf(scene: SceneDef): Interactable[] {
-  return scene.plots.map((p) => ({ kind: 'plot', id: p.id, center: p.center, size: p.size, w: p.w ?? p.size, d: p.d ?? p.size }));
+  return [
+    ...scene.plots.map((p): Interactable => ({ kind: 'plot', id: p.id, center: p.center, size: p.size, w: p.w ?? p.size, d: p.d ?? p.size })),
+    ...(scene.interactables ?? []).map((i): Interactable => ({ ...i, size: Math.min(i.w, i.d) })),
+  ];
 }
 
 /** Margen alrededor de cada elemento que también cuenta como tocarlo (dedos en un móvil). */
@@ -44,6 +49,8 @@ export function accessPoints(grid: NavGrid, target: Interactable): Vec2[] {
  * punto libre más cercano al elemento.
  */
 export function approachPoint(grid: NavGrid, target: Interactable, from: Vec2): Vec2 | null {
+  // Puertas, escaleras… tienen un sitio fijo delante.
+  if (target.stand) return isWalkable(grid, target.stand) ? target.stand : nearestWalkable(grid, target.stand, from);
   const spots = accessPoints(grid, target);
   if (spots.length) {
     const costs = walkCosts(grid, from);

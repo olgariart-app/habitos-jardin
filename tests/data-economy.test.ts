@@ -64,6 +64,7 @@ describe('regalo inicial', () => {
         { itemId: 'semilla-fresa', quantity: 2 },
         { itemId: 'semilla-zanahoria', quantity: 3 },
       ],
+      owned: [],
     });
     expect(await ensureWelcomeGift(db)).toBeNull();
     db.close();
@@ -79,7 +80,7 @@ describe('regalo inicial', () => {
     await expect(runEconomy(db, (s) => ({ ...buy({ ...s, coins: 0 }, 'semillas', 'x', 1) }), t0)).resolves.toMatchObject({ ok: false });
     const { giveWelcomeGift } = await import('../src/core/game/economy');
     await expect(runEconomy(db, (s) => giveWelcomeGift(s), t0, true)).rejects.toThrow('Fallo simulado');
-    expect(await loadEconomy(db)).toEqual({ coins: 0, capacity: 20, giftGiven: false, items: [] });
+    expect(await loadEconomy(db)).toEqual({ coins: 0, capacity: 20, giftGiven: false, items: [], owned: [] });
     expect(await db.ledger.count()).toBe(0);
     expect((await ensureWelcomeGift(db))?.ok).toBe(true);
   });
@@ -177,7 +178,7 @@ describe('copias de seguridad', () => {
     await plantSeed(db, 'parcela-1', 'jardin', 'fresa', t0);
     const before = await readAllData(db);
     const backup = await createBackup(db, '0.10.0');
-    expect(backup.schemaVersion).toBe(5);
+    expect(backup.schemaVersion).toBe(6);
     expect(backup.counts.ledger).toBe(2);
     await db.ledger.clear();
     await db.progress.clear();

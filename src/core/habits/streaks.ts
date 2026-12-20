@@ -78,12 +78,7 @@ export type GlobalWeek = { range: Range; rate: number | null; counted: boolean; 
  * terminan en ella, de todas las frecuencias. Semanas sin nada que evaluar no cortan, y la
  * semana en curso nunca corta (suma en cuanto llega al 70 %).
  */
-export function globalStreaks(
-  habits: Habit[],
-  logs: HabitLog[],
-  today: ISODate,
-  weekStartsOn: WeekStart,
-): Streaks & { weeks: GlobalWeek[] } {
+export function globalStreaks(habits: Habit[], logs: HabitLog[], today: ISODate, weekStartsOn: WeekStart): Streaks & { weeks: GlobalWeek[] } {
   if (habits.length === 0) return { current: 0, best: 0, runs: [], weeks: [] };
   const first = habits.reduce((m, h) => (compareDays(h.startDate, m) < 0 ? h.startDate : m), today);
   const weeks: GlobalWeek[] = [];

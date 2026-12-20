@@ -61,7 +61,9 @@ describe('rachas por hábito', () => {
   });
   it('días concretos: los días que no tocan no rompen la racha', () => {
     const h = habit({ frequency: { kind: 'weekdays', days: [1, 3, 5] }, startDate: '2026-11-30' });
-    const logs = ['2026-11-30', '2026-12-02', '2026-12-04', '2026-12-07', '2026-12-09', '2026-12-11', '2026-12-14', '2026-12-16', '2026-12-18'].map((d) => log(d));
+    const logs = ['2026-11-30', '2026-12-02', '2026-12-04', '2026-12-07', '2026-12-09', '2026-12-11', '2026-12-14', '2026-12-16', '2026-12-18'].map((d) =>
+      log(d),
+    );
     expect(habitStreaks(h, logs, today, 1).current).toBe(9);
   });
   it('semanal: semanas seguidas con el objetivo; la semana en curso sin cumplir no rompe', () => {
@@ -149,7 +151,15 @@ describe('racha global (semanas con al menos el 70 %)', () => {
     expect(g.best).toBe(1);
   });
   it('la semana en curso por debajo del 70 % no rompe la racha', () => {
-    const logs = [...days('2026-11-30', 7, 1, 'a'), log('2026-11-30', 1, 'b'), log('2026-12-01', 1, 'b'), ...days('2026-12-07', 7, 1, 'a'), log('2026-12-07', 1, 'b'), log('2026-12-08', 1, 'b'), log('2026-12-14', 1, 'a')];
+    const logs = [
+      ...days('2026-11-30', 7, 1, 'a'),
+      log('2026-11-30', 1, 'b'),
+      log('2026-12-01', 1, 'b'),
+      ...days('2026-12-07', 7, 1, 'a'),
+      log('2026-12-07', 1, 'b'),
+      log('2026-12-08', 1, 'b'),
+      log('2026-12-14', 1, 'a'),
+    ];
     const g = globalStreaks([a, b], logs, today, 1);
     expect(g.current).toBe(2);
   });

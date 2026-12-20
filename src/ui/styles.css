@@ -2605,3 +2605,60 @@ h3.sub {
   gap: 8px;
   font-weight: 650;
 }
+
+/* Bazar del pueblo: identidad propia (toldo de rayas verdes y crema, tonos terracota). */
+.shop-screen.is-bazaar {
+  background: #fbf3e6;
+}
+.shop-screen.is-bazaar .shop-top {
+  background: #c46f58;
+  color: #fffaf0;
+  padding-top: 12px;
+}
+.shop-screen.is-bazaar .shop-back {
+  color: #fffaf0;
+}
+.bazaar-awning {
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #7f9a6e 0 22px, #fdf6e8 22px 44px);
+  border-radius: 0 0 14px 14px;
+  margin: 0 8px 4px;
+  box-shadow: 0 3px 6px rgba(47, 42, 34, 0.12);
+}
+.shop-screen.is-bazaar .shop-card.is-on {
+  border-color: #c46f58;
+  box-shadow: 0 0 0 2px #c46f5833;
+}
+.shop-screen.is-bazaar .chip.is-on {
+  background: #c46f58;
+  border-color: #c46f58;
+  color: #fffaf0;
+}
+
+/* Inventario: objetos o decoración y ropa */
+.inv-switch {
+  margin: 4px 0 10px;
+}
+.inv-decor {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.inv-decor li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--card, #fffcf6);
+  border: 1px solid var(--line, #e8dfcf);
+}
+.inv-decor span {
+  display: grid;
+}
+.inv-decor small {
+  color: var(--muted, #7a6f60);
+  font-size: 12px;
+}

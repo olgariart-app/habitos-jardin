@@ -132,6 +132,27 @@ const SEEDS = (
   </>
 );
 
+/** Cuenco con lo elaborado (dos colores: base y adorno). */
+const bowl = (a: string, b: string) => (
+  <>
+    <ellipse cx="16" cy="15" rx="11" ry="4" fill={a} />
+    <circle cx="12" cy="13.5" r="2.4" fill={b} />
+    <circle cx="19" cy="13" r="2.2" fill={b} />
+    <circle cx="16" cy="11.8" r="2" fill={a} />
+    <path d="M5 15h22a11 9 0 0 1-22 0z" fill="#fbf6ec" stroke="#d8c7a8" strokeWidth="1" />
+    <path d="M12 26h8" stroke="#d8c7a8" strokeWidth="1.6" strokeLinecap="round" />
+  </>
+);
+
+// Elaboraciones de la cocina.
+Object.assign(ICONS, {
+  'ensalada-zanahoria': bowl('#7fae4c', '#ec8a3a'),
+  'macedonia-fresa': bowl('#e2524a', '#f6d36b'),
+  'bol-huerta': bowl('#ec8a3a', '#e2524a'),
+  'zumo-zanahoria': CUP,
+  'mermelada-fresa': JAR,
+});
+
 const FAMILY_ICONS: Record<string, ReactElement> = {
   semillas: SEEDS,
   cultivos: BASKET,

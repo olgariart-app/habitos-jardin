@@ -16,7 +16,7 @@ import {
 export const BACKUP_FORMAT = 'habitos-jardin-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambian las tablas. */
-export const SCHEMA_VERSION = 5; // 3: tablas propias del juego (mundo y progresión); 4: registro de operaciones; 5: distribución del jardín
+export const SCHEMA_VERSION = 6; // 3: tablas propias del juego (mundo y progresión); 4: registro de operaciones; 5: distribución del jardín; 6: decoración comprada
 
 export type BackupCounts = Record<TableName, number>;
 
@@ -143,6 +143,8 @@ const migrations: Record<number, (data: AppData) => AppData> = {
   3: (data) => ({ ...data, ledger: data.ledger ?? [] }),
   // 4 → 5: distribución del jardín (vacía = la de siempre).
   4: (data) => ({ ...data, layout: data.layout ?? [] }),
+  // 5 → 6: decoración y ropa compradas (vacía).
+  5: (data) => ({ ...data, collection: data.collection ?? [] }),
 };
 
 export function migrate(data: AppData, fromVersion: number): AppData {

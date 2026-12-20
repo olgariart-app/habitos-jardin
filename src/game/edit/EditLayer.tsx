@@ -1,17 +1,18 @@
 // Modo de edición dentro del lienzo: marca en el suelo lo que se puede mover (verde si está
-// bien colocado, rojo si no) y permite arrastrarlo con el dedo. Toda la lógica (cuadrícula
+// bien colocado, rojo si no), sea un elemento de la zona o una decoración, y permite
+// arrastrarlo con el dedo. Toda la lógica (cuadrícula
 // interna, límites, solapes, caminos) es de core/game/layout.ts; aquí solo se traduce el dedo
 // a un punto del suelo. Sirve para cualquier elemento movible de la zona, no solo el jardín.
 import { useEffect, useMemo, useRef } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { SceneDef } from '../../core/game/catalog/scenes';
-import { movablesOf, placeWithin, validateLayout } from '../../core/game/layout';
+import { editItemsOf, placeWithin, validateLayout, type EditItem } from '../../core/game/layout';
 import { setItemDrag } from '../camera/gestures';
 import { getRuntime, setRuntime, useRuntime } from '../engine/runtime';
 
 /** Altura de la zona que se toca para coger cada tipo de elemento. */
-const PICK_HEIGHT = { edificio: 2.2, parcela: 0.7 };
+const PICK_HEIGHT: Record<EditItem['kind'], number> = { edificio: 2.2, parcela: 0.7, decoracion: 1 };
 const COLORS = { ok: '#7fbf6a', selected: '#f2c14e', bad: '#e0604f' };
 const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -23,12 +24,13 @@ export function EditLayer({ base }: { base: SceneDef }) {
   const drag = useRef<{ id: string; pointerId: number; offset: { x: number; z: number } } | null>(null);
 
   const draft = edit?.draft;
-  const items = useMemo(() => movablesOf(base, draft ?? {}), [base, draft]);
-  const bad = useMemo(() => new Set(draft ? validateLayout(base, draft).map((p) => p.id) : []), [base, draft]);
+  const decor = edit?.decor;
+  const items = useMemo(() => editItemsOf(base, draft ?? {}, decor ?? []), [base, draft, decor]);
+  const bad = useMemo(() => new Set(draft ? validateLayout(base, draft, decor ?? []).map((p) => p.id) : []), [base, draft, decor]);
 
   useEffect(() => {
     invalidate();
-  }, [draft, edit?.selected, invalidate]);
+  }, [draft, decor, edit?.selected, invalidate]);
 
   // Seguir el dedo mientras arrastra (también fuera del elemento) y soltar.
   useEffect(() => {
@@ -49,11 +51,14 @@ export function EditLayer({ base }: { base: SceneDef }) {
       if (!d || e.pointerId !== d.pointerId) return;
       const p = groundAt(e);
       const rt = getRuntime();
-      const m = movablesOf(base, rt.edit?.draft ?? {}).find((i) => i.id === d.id);
-      if (!p || !m || !rt.edit) return;
+      if (!p || !rt.edit) return;
+      const m = editItemsOf(base, rt.edit.draft, rt.edit.decor).find((i) => i.id === d.id);
+      if (!m) return;
       const next = placeWithin(base, m, { x: p.x + d.offset.x, z: p.z + d.offset.z });
       if (next.x === m.center.x && next.z === m.center.z) return; // solo cambia al pasar de casilla
-      setRuntime({ edit: { ...rt.edit, draft: { ...rt.edit.draft, [d.id]: next } } });
+      if (m.kind === 'decoracion') {
+        setRuntime({ edit: { ...rt.edit, decor: rt.edit.decor.map((x) => (x.id === d.id ? { ...x, x: next.x, z: next.z } : x)) } });
+      } else setRuntime({ edit: { ...rt.edit, draft: { ...rt.edit.draft, [d.id]: next } } });
     };
     const up = (e: PointerEvent) => {
       const d = drag.current;
@@ -92,12 +97,12 @@ export function EditLayer({ base }: { base: SceneDef }) {
     <group name="edicion">
       {items.map((m) => {
         const color = bad.has(m.id) ? COLORS.bad : edit.selected === m.id ? COLORS.selected : COLORS.ok;
-        const h = PICK_HEIGHT[m.kind] ?? 1;
+        const h = m.layer === 'suelo' ? 0.25 : (PICK_HEIGHT[m.kind] ?? 1);
         return (
           <group key={m.id} position={[m.center.x, 0, m.center.z]} name={`editable-${m.id}`}>
             {/* Huella en el suelo: relleno suave y borde. */}
             {/* Relleno sobre el suelo (o sobre la tierra del bancal) y borde siempre visible. */}
-            <mesh position={[0, m.kind === 'parcela' ? 0.21 : 0.04, 0]} rotation-x={-Math.PI / 2} renderOrder={10}>
+            <mesh position={[0, m.kind === 'parcela' ? 0.21 : m.layer === 'suelo' ? 0.06 : 0.04, 0]} rotation-x={-Math.PI / 2} renderOrder={10}>
               <planeGeometry args={[m.w, m.d]} />
               <meshBasicMaterial color={color} transparent opacity={0.35} depthWrite={false} />
             </mesh>

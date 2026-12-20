@@ -86,8 +86,8 @@ export function HabitDetailScreen() {
         <section className="card">
           <h2>En pausa</h2>
           <p className="muted small">
-            Mientras está en pausa no aparece en Hoy, y estos días no cuentan ni en las estadísticas ni en las rachas. Pulsa
-            «Reanudar» cuando quieras retomarlo.
+            Mientras está en pausa no aparece en Hoy, y estos días no cuentan ni en las estadísticas ni en las rachas. Pulsa «Reanudar» cuando quieras
+            retomarlo.
           </p>
         </section>
       )}
@@ -107,11 +107,15 @@ export function HabitDetailScreen() {
       <section className="card stat-pair">
         <div>
           <strong>{week.rate === null ? '—' : `${week.rate}%`}</strong>
-          <span>esta semana ({week.completed} de {week.evaluated})</span>
+          <span>
+            esta semana ({week.completed} de {week.evaluated})
+          </span>
         </div>
         <div>
           <strong>{month.rate === null ? '—' : `${month.rate}%`}</strong>
-          <span>este mes ({month.completed} de {month.evaluated})</span>
+          <span>
+            este mes ({month.completed} de {month.evaluated})
+          </span>
         </div>
       </section>
       <p className="muted small">Un periodo que aún no ha terminado solo cuenta cuando ya lo has cumplido.</p>
@@ -243,7 +247,9 @@ export function HabitDetailScreen() {
             },
           ]}
         >
-          <p>Se borrará «{habit.name}» con todo su historial ({hl.length} registros).</p>
+          <p>
+            Se borrará «{habit.name}» con todo su historial ({hl.length} registros).
+          </p>
           <p>Antes se guarda un punto de restauración en Perfil por si te arrepientes.</p>
         </Dialog>
       )}

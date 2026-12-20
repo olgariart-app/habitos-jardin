@@ -113,7 +113,10 @@ export function HabitFormScreen() {
   const dayBased = kind === 'daily' || kind === 'weekdays';
   const amountLabel = kind === 'daily' ? 'Objetivo diario' : kind === 'weekdays' ? 'Objetivo por día' : 'Objetivo por sesión';
   const ruleChanged =
-    !!editing && (JSON.stringify(editing.frequency) !== JSON.stringify(input.frequency) || editing.target.amount !== input.target.amount || editing.target.unit !== input.target.unit);
+    !!editing &&
+    (JSON.stringify(editing.frequency) !== JSON.stringify(input.frequency) ||
+      editing.target.amount !== input.target.amount ||
+      editing.target.unit !== input.target.unit);
 
   return (
     <>
@@ -136,10 +139,7 @@ export function HabitFormScreen() {
         <label className="field">
           <span>Categoría</span>
           {newCat === null ? (
-            <select
-              value={categoryId}
-              onChange={(e) => (e.target.value === '__nueva' ? setNewCat('') : setCategoryId(e.target.value))}
-            >
+            <select value={categoryId} onChange={(e) => (e.target.value === '__nueva' ? setNewCat('') : setCategoryId(e.target.value))}>
               <option value="">Sin categoría</option>
               {categories?.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -240,9 +240,7 @@ export function HabitFormScreen() {
 
       <section className="card form">
         <h2>Objetivo</h2>
-        <p className="muted small">
-          {dayBased ? 'Cuánto quieres hacer cada día que toca.' : 'Cuánto tienes que hacer en cada sesión para que cuente.'}
-        </p>
+        <p className="muted small">{dayBased ? 'Cuánto quieres hacer cada día que toca.' : 'Cuánto tienes que hacer en cada sesión para que cuente.'}</p>
         <label className="field inline">
           <span>{amountLabel}</span>
           <span className="amount">
@@ -268,8 +266,8 @@ export function HabitFormScreen() {
         {!validateHabit(input) && <p className="preview">Resumen: {describeFrequency(input)}</p>}
         {ruleChanged && (
           <p className="muted small">
-            El cambio se aplica desde el principio del periodo actual. Los periodos anteriores se siguen calculando con la
-            regla que tenían, así tus estadísticas y rachas pasadas no cambian.
+            El cambio se aplica desde el principio del periodo actual. Los periodos anteriores se siguen calculando con la regla que tenían, así tus
+            estadísticas y rachas pasadas no cambian.
           </p>
         )}
       </section>

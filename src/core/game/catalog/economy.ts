@@ -49,17 +49,18 @@ export function sellableItems(): string[] {
 
 // --- Catálogo de la tienda: familias de productos y productos que llegarán -----------------
 
-/** Familias de productos previstas en el juego (la tienda las muestra todas). */
+/**
+ * Familias de la tienda del jardín: solo semillas y productos básicos que se compran. Las
+ * elaboraciones (bebidas, repostería, conservas, platos…) no se venden aquí: se preparan en
+ * la cocina (ver catalog/kitchen.ts). La decoración y la ropa están en el bazar del pueblo
+ * (ver catalog/decor.ts).
+ */
 export type ProductFamily = { id: string; name: string };
 export const PRODUCT_FAMILIES: ProductFamily[] = [
   { id: 'semillas', name: 'Semillas' },
   { id: 'cultivos', name: 'Cultivos y frutas' },
-  { id: 'ingredientes', name: 'Ingredientes' },
-  { id: 'cocina', name: 'Productos de cocina' },
-  { id: 'bebidas', name: 'Bebidas' },
-  { id: 'reposteria', name: 'Repostería' },
-  { id: 'conservas', name: 'Conservas' },
-  { id: 'otros', name: 'Otros productos' },
+  { id: 'ingredientes', name: 'Ingredientes básicos' },
+  { id: 'otros', name: 'Otros productos básicos' },
 ];
 
 /**
@@ -127,11 +128,8 @@ setSellPrice('zanahoria', 7);
 setSellPrice('fresa', 9);
 
 // Lo que llegará: una entrada genérica por familia (aún no hay productos concretos definidos).
+// Solo productos básicos: nada que se elabore en la cocina.
 registerUpcoming('semillas', { id: 'proximamente-semillas', family: 'semillas', name: 'Nuevas semillas' });
 registerUpcoming('semillas', { id: 'proximamente-cultivos', family: 'cultivos', name: 'Más cultivos y frutas' });
-registerUpcoming('semillas', { id: 'proximamente-ingredientes', family: 'ingredientes', name: 'Ingredientes' });
-registerUpcoming('semillas', { id: 'proximamente-cocina', family: 'cocina', name: 'Productos de cocina' });
-registerUpcoming('semillas', { id: 'proximamente-bebidas', family: 'bebidas', name: 'Bebidas' });
-registerUpcoming('semillas', { id: 'proximamente-reposteria', family: 'reposteria', name: 'Repostería' });
-registerUpcoming('semillas', { id: 'proximamente-conservas', family: 'conservas', name: 'Conservas' });
-registerUpcoming('semillas', { id: 'proximamente-otros', family: 'otros', name: 'Otros productos' });
+registerUpcoming('semillas', { id: 'proximamente-ingredientes', family: 'ingredientes', name: 'Ingredientes básicos' });
+registerUpcoming('semillas', { id: 'proximamente-otros', family: 'otros', name: 'Otros productos básicos' });

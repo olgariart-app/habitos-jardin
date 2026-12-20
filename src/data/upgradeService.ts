@@ -27,7 +27,10 @@ export async function ensureDefaultCategories(db: AppDB): Promise<void> {
   const now = new Date().toISOString();
   let order = all.length;
   const add: Category[] = DEFAULT_CATEGORIES.filter((c) => !names.has(c.name.toLowerCase())).map((c) => ({
-    id: `cat-${c.name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}`,
+    id: `cat-${c.name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[^a-z]/g, '')}`,
     name: c.name,
     color: c.color,
     order: order++,

@@ -9,6 +9,7 @@ import { ensureWelcomeGift, useEconomy } from '../../data/game/economyRepo';
 import { loadGameView } from '../../game';
 import { Dialog } from '../components/Dialog';
 import { Coins } from '../world/Coins';
+import { BazaarScreen } from '../world/BazaarScreen';
 import { InventorySheet } from '../world/InventorySheet';
 import { ShopScreen } from '../world/ShopScreen';
 import { ScreenHeader } from './Placeholders';
@@ -36,10 +37,11 @@ function ShopIcon() {
 
 export function WorldScreen() {
   const eco = useEconomy();
-  const [open, setOpen] = useState<null | 'inventario' | 'tienda'>(null);
+  const [open, setOpen] = useState<null | 'inventario' | 'tienda' | 'bazar'>(null);
   const [gift, setGift] = useState(false);
   const close = useCallback(() => setOpen(null), []);
   const openShop = useCallback(() => setOpen('tienda'), []);
+  const openBazaar = useCallback(() => setOpen('bazar'), []);
 
   // Regalo de bienvenida: se entrega una sola vez por partida (la comprobación y la entrega
   // son una misma operación guardada).
@@ -73,11 +75,12 @@ export function WorldScreen() {
       />
       <div className="world-stage">
         <Suspense fallback={<p className="world-loading">Cargando tu jardín…</p>}>
-          <GameView onOpenShop={openShop} />
+          <GameView onOpenShop={openShop} onOpenBazaar={openBazaar} />
         </Suspense>
       </div>
       {open === 'inventario' && <InventorySheet onClose={close} />}
       {open === 'tienda' && <ShopScreen onClose={close} />}
+      {open === 'bazar' && <BazaarScreen onClose={close} />}
       {gift && (
         <Dialog title="¡Regalo de bienvenida!" actions={[{ label: '¡Gracias!', kind: 'primary', onClick: () => setGift(false) }]}>
           <p>Para empezar tu huerto te regalamos:</p>

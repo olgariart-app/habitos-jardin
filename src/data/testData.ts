@@ -9,11 +9,10 @@ import { setMeta } from './metaRepo';
 
 function seeded(seed: number) {
   let s = seed;
-  return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
-const isoDay = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function buildTestData(now = new Date(), days = 120, seed = 42): AppData {
   const rnd = seeded(seed);
@@ -22,15 +21,7 @@ export function buildTestData(now = new Date(), days = 120, seed = 42): AppData 
 
   const ids = ['cat-salud', 'cat-deporte', 'cat-aprendizaje', 'cat-trabajo', 'cat-creatividad', 'cat-hogar', 'cat-bienestar'];
   const categories: Category[] = DEFAULT_CATEGORIES.map((c, i) => ({ id: ids[i], ...c, order: i, createdAt: created }));
-  const h = (
-    id: string,
-    name: string,
-    categoryId: string,
-    frequency: Habit['frequency'],
-    amount: number,
-    unit: string,
-    order: number,
-  ): Habit => ({
+  const h = (id: string, name: string, categoryId: string, frequency: Habit['frequency'], amount: number, unit: string, order: number): Habit => ({
     id,
     name,
     description: 'Hábito de prueba',

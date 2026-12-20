@@ -223,6 +223,30 @@ Sin recolección, inventario, riego, abono, penalizaciones ni más cultivos.
 | Copias de seguridad estructura 5 (incluyen la distribución del jardín) | Probada | Las copias 2, 3 y 4 se siguen importando sin borrar lo nuevo |
 | Todo en el iPhone de Olga | Pendiente de validar | Arrastrar con el dedo, día/noche real, tienda y filtro |
 
+## Personalización: pueblo, bazar, decoración, casa, cocina y escaparate (20 de diciembre, versión 0.12.0)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Tienda del jardín solo con productos básicos | Probada | Sin repostería, conservas, bebidas ni elaborados. Semillas a la venta; 4 familias básicas con «Próximamente» |
+| Pueblo (zona nueva) con el Bazar del pueblo | Probada | Se llega por el camino de abajo del jardín y se vuelve por el mismo camino |
+| Bazar: ropa, accesorios y decoración de jardín, casa y restaurante | Probada | Pantalla y catálogo propios. Lo comprado va a «tu colección» y no se coloca solo. La ropa se compra una vez |
+| Ropa y accesorios | Solo compra | Se guardan en el armario (inventario «Decoración y ropa»). Vestir al personaje aún no existe |
+| Decorar el jardín (añadir, mover, girar, guardar en inventario, cancelar, guardar) | Probada | Mismo modo de edición que la casa y las parcelas. Comprueba límites, solapes, camino, accesos y unidades compradas |
+| Comprado / guardado / colocado | Probada | Guardar en el inventario devuelve el objeto sin volver a comprarlo; no se puede colocar lo no comprado ni más de lo comprado (contando todas las zonas) |
+| Entrar en casa por la puerta, con fundido | Probada | Tocar la casa lleva a la puerta; «Entrar en casa». Al salir aparece delante de la puerta (también si la casa se ha movido) |
+| Planta baja: cocina y restaurante | Probada | Escalera, encimera, 3 huecos reservados para máquinas futuras, escaparate y zona de mesas |
+| Zona de mesas: 3 mesas y 6 sillas | Probada | Se puede pasear entre ellas. Cada mueble tiene id propio y su aspecto se puede cambiar sin tocar los datos |
+| Escalera entre plantas | Probada | Cada planta es una zona: solo se ve en la que está el personaje |
+| Encimera de cocina con 3 recetas | Probada | Ensalada de zanahoria y macedonia de fresa (10 min), bol de la huerta (20 min). Gasta ingredientes, cuenta atrás, recoger al inventario |
+| Recetas y máquinas futuras | Bloqueadas | Zumo y mermelada se ven como «Próximamente»; horno, fogones, bebidas y conservas existen en el catálogo pero no están colocadas |
+| Escaparate con 4 huecos | Probada | Exponer elaboraciones del inventario (se ven encima) y retirarlas. No vende ni da monedas |
+| Loft (planta de arriba) | Probada | Cama y mesilla iniciales; se decora con alfombra, sillón, lámpara, estantería, mesita y planta |
+| Decorar la planta baja | Probada | Alfombra, lámpara, plantas y jarrón con flores; no se pueden tapar los huecos reservados, la escalera ni el escaparate |
+| Persistencia | Probada | Sobrevive a recargar la app, cambiar de pestaña, salir y entrar de cada zona y reiniciar |
+| Copias de seguridad estructura 6 (incluyen la colección) | Probada | Las copias 2 a 5 se siguen importando sin borrar lo nuevo |
+| Rendimiento | Probada (simulado) | Cada zona se carga al entrar y se libera al salir; en reposo no se dibuja nada; entrar y salir 6 veces no acumula memoria |
+| Todo en el iPhone de Olga | Pendiente de validar | Arrastrar decoración con el dedo, fundido, cocina y escaparate en el móvil real |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |

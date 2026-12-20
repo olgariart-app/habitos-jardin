@@ -129,16 +129,7 @@ export function HabitsScreen() {
       <ScreenHeader title="Hábitos" />
       <DateHero day={day} />
 
-      <MonthDots
-        month={month}
-        day={day}
-        today={today}
-        weekStartsOn={settings.weekStartsOn}
-        habits={habits}
-        logs={logs}
-        onMonth={setMonth}
-        onSelect={setDay}
-      >
+      <MonthDots month={month} day={day} today={today} weekStartsOn={settings.weekStartsOn} habits={habits} logs={logs} onMonth={setMonth} onSelect={setDay}>
         <div className="day-progress" aria-label="Progreso del día">
           <div className="day-progress-head">
             <strong>{dayTitle(day, today)}</strong>
@@ -161,14 +152,22 @@ export function HabitsScreen() {
         </section>
       )}
 
-      {rows.length > 0 && section('daily', 'Diarios', `${pendingDaily.length} ${pendingDaily.length === 1 ? 'pendiente' : 'pendientes'}`, pendingDaily, 'Nada pendiente del día.')}
-      {rows.length > 0 && section(
-        'periodic',
-        'Semanales / Mensuales',
-        `${pendingPeriodic.length} ${pendingPeriodic.length === 1 ? 'pendiente' : 'pendientes'}`,
-        pendingPeriodic,
-        'Nada pendiente en este periodo.',
-      )}
+      {rows.length > 0 &&
+        section(
+          'daily',
+          'Diarios',
+          `${pendingDaily.length} ${pendingDaily.length === 1 ? 'pendiente' : 'pendientes'}`,
+          pendingDaily,
+          'Nada pendiente del día.',
+        )}
+      {rows.length > 0 &&
+        section(
+          'periodic',
+          'Semanales / Mensuales',
+          `${pendingPeriodic.length} ${pendingPeriodic.length === 1 ? 'pendiente' : 'pendientes'}`,
+          pendingPeriodic,
+          'Nada pendiente en este periodo.',
+        )}
       {rows.length > 0 && section('done', 'Completados', String(done.length), done, 'Aún no has completado ninguno en este periodo.')}
 
       {day !== today && <p className="muted small center">Estás corrigiendo los registros de {dayTitle(day, today).toLowerCase()}.</p>}

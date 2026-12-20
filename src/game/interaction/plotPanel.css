@@ -307,3 +307,118 @@
 .plot-note.is-error {
   color: var(--terracotta, #b5684a);
 }
+
+/* Estación de cocina y escaparate */
+.recipe-list,
+.showcase-slots {
+  display: grid;
+  gap: 8px;
+}
+
+.recipe,
+.showcase-slot {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fbf6ec;
+  border: 1px solid #efe5d3;
+}
+
+.showcase-slots {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.showcase-slot {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+}
+
+.showcase-slot .plot-btn {
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 13px;
+  width: 100%;
+}
+
+.showcase-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted, #7a6f60);
+}
+
+.showcase-slot.is-choosing {
+  border-color: #e3b35b;
+}
+
+.recipe-info {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.recipe-info small {
+  color: var(--muted, #7a6f60);
+  font-size: 12px;
+}
+
+.plot-btn.is-primary {
+  background: var(--sage, #7f9a6e);
+  border-color: transparent;
+  color: #fff;
+}
+
+.recipe-locked {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted, #7a6f60);
+}
+
+.recipe-locked summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.recipe-locked p {
+  margin: 6px 0 0;
+}
+
+.showcase-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #efe5d3;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.showcase-empty {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  color: var(--muted, #7a6f60);
+  font-size: 13px;
+}
+
+/* Fundido al pasar de una zona a otra */
+.travel-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #f3ece0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.travel-fade.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}

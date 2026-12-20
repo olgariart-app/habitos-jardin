@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BACKUP_FORMAT_VERSION,
-  backupFileName,
-  buildBackup,
-  canonicalStringify,
-  fingerprint,
-  validateBackup,
-} from '../src/core/backup/format';
+import { BACKUP_FORMAT_VERSION, backupFileName, buildBackup, canonicalStringify, fingerprint, validateBackup } from '../src/core/backup/format';
 import { daysSince, isBackupDue } from '../src/core/backup/reminder';
 import { buildTestData } from '../src/data/testData';
 import { emptyData } from '../src/core/types';

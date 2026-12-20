@@ -1,11 +1,16 @@
 // Inventario: una casilla por tipo de objeto, con su icono, nombre y cantidad; casillas
 // usadas, capacidad y casillas libres. Un selector filtra por categoría («Todo» los muestra
-// todos juntos). Solo consulta: no cambia nada.
+// todos juntos). Aparte, «Decoración y ropa»: lo comprado en el bazar, con cuánto hay
+// colocado y cuánto guardado (no ocupa casillas). Solo consulta: no cambia nada.
 import { useState } from 'react';
+import { getDecor } from '../../core/game/catalog/decor';
 import { ITEM_CATEGORIES, getItem } from '../../core/game/catalog/items';
 import { freeSlots, slotsUsed } from '../../core/game/inventory';
 import type { InventoryItem } from '../../core/game/types';
+import { getDB } from '../../data/db';
 import { useEconomy } from '../../data/game/economyRepo';
+import { useDecorStock } from '../../data/game/layoutRepo';
+import { DecorIcon } from '../../shared/DecorIcon';
 import { ItemIcon } from '../../shared/ItemIcon';
 import { Sheet } from '../components/Sheet';
 import { Coins } from './Coins';
@@ -19,9 +24,56 @@ export function filterInventory(items: InventoryItem[], filter: string): Invento
   return items.filter((i) => (getItem(i.itemId)?.category ?? 'otros') === filter);
 }
 
+function DecorList() {
+  const stock = useDecorStock(getDB());
+  if (!stock) return <p className="inv-capacity">Cargando…</p>;
+  if (!stock.length) return <p className="inv-empty">Todavía no tienes decoración ni ropa. Las encontrarás en el bazar del pueblo.</p>;
+  return (
+    <ul className="inv-decor" aria-label="Decoración y ropa">
+      {stock.map((s) => {
+        const def = getDecor(s.itemId);
+        return (
+          <li key={s.itemId} data-decor={s.itemId}>
+            <DecorIcon id={s.itemId} size={32} />
+            <span>
+              <strong>{def?.name ?? s.itemId}</strong>
+              <small>
+                {def?.placement ? `${s.stored} guardad${s.stored === 1 ? 'o' : 'os'} · ${s.placed} colocad${s.placed === 1 ? 'o' : 'os'}` : 'En tu armario'}
+              </small>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function InventorySheet({ onClose }: { onClose: () => void }) {
   const eco = useEconomy();
   const [filter, setFilter] = useState('todo');
+  const [part, setPart] = useState<'objetos' | 'decoracion'>('objetos');
+  const switcher = (
+    <div className="seg inv-switch" role="tablist">
+      {(
+        [
+          ['objetos', 'Objetos'],
+          ['decoracion', 'Decoración y ropa'],
+        ] as const
+      ).map(([id, name]) => (
+        <button key={id} type="button" role="tab" aria-selected={part === id} className={part === id ? 'is-on' : ''} onClick={() => setPart(id)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+  if (part === 'decoracion') {
+    return (
+      <Sheet title="Inventario" onClose={onClose} aside={<Coins value={eco?.coins} />}>
+        {switcher}
+        <DecorList />
+      </Sheet>
+    );
+  }
   if (!eco) {
     return (
       <Sheet title="Inventario" onClose={onClose} aside={<Coins value={undefined} />}>
@@ -37,6 +89,7 @@ export function InventorySheet({ onClose }: { onClose: () => void }) {
   const filterName = INVENTORY_FILTERS.find((f) => f.id === filter)?.name ?? '';
   return (
     <Sheet title="Inventario" onClose={onClose} aside={<Coins value={eco.coins} />}>
+      {switcher}
       <p className="inv-capacity">
         <strong>
           {used} de {capacity}

@@ -1,6 +1,6 @@
 // Estado inicial del mundo y comprobaciones al cargarlo.
 import type { ISODateTime } from '../types';
-import { DEFAULT_SCENE_ID, getScene, listScenes } from './catalog/scenes';
+import { DEFAULT_SCENE_ID, getScene, listScenes, type SceneDef } from './catalog/scenes';
 import { isWalkable, nearestWalkable, type NavGrid } from './navigation';
 import type { CharacterState, Vec2, WorldState } from './types';
 
@@ -39,4 +39,16 @@ export function shouldSavePosition(last: Vec2 | null, current: Vec2, lastAtMs: n
   if (!last) return true; // nunca se ha guardado
   if (Math.hypot(current.x - last.x, current.z - last.z) < POSITION_SAVE.minMeters) return false;
   return force || nowMs - lastAtMs >= POSITION_SAVE.everyMs;
+}
+
+/**
+ * Dónde aparece el personaje al llegar a una zona junto a uno de sus elementos (la puerta, la
+ * escalera…): en su sitio de uso, mirando hacia fuera de él. Si no existe, en la aparición.
+ */
+export function arrivalAt(scene: SceneDef, interactableId: string): CharacterState {
+  const t = scene.interactables?.find((i) => i.id === interactableId);
+  if (!t?.stand) return { position: { ...scene.spawn }, facing: 0 };
+  const dx = t.stand.x - t.center.x;
+  const dz = t.stand.z - t.center.z;
+  return { position: { ...t.stand }, facing: Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, dz) : 0 };
 }

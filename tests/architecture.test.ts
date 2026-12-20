@@ -38,7 +38,11 @@ describe('arquitectura', () => {
   const importsOf = (f: string) => [...readFileSync(f, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
   const staticImportsOf = (f: string) => [...readFileSync(f, 'utf8').matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
   const check = (dir: string, bad: RegExp, list = importsOf) =>
-    files(dir).flatMap((f) => list(f).filter((s) => bad.test(s)).map((s) => `${f} → ${s}`));
+    files(dir).flatMap((f) =>
+      list(f)
+        .filter((s) => bad.test(s))
+        .map((s) => `${f} → ${s}`),
+    );
 
   it('la lógica de hábitos y la del juego no se importan entre sí', () => {
     expect(check('src/core/habits', /(^|\/)game(\/|$)/)).toEqual([]);
@@ -65,7 +69,11 @@ describe('arquitectura', () => {
   it('Three.js y React Three Fiber solo se usan dentro de src/game', () => {
     const offenders = files('src')
       .filter((f) => !f.startsWith(join('src', 'game')))
-      .flatMap((f) => importsOf(f).filter((s) => /^(three|@react-three)/.test(s)).map((s) => `${f} → ${s}`));
+      .flatMap((f) =>
+        importsOf(f)
+          .filter((s) => /^(three|@react-three)/.test(s))
+          .map((s) => `${f} → ${s}`),
+      );
     expect(offenders).toEqual([]);
   });
 
@@ -74,10 +82,13 @@ describe('arquitectura', () => {
     // fija: solo contiene el import dinámico del juego.
     const offenders = files('src')
       .filter((f) => !f.startsWith(join('src', 'game')))
-      .flatMap((f) => staticImportsOf(f).filter((s) => /(^|\/)game(\/|$)/.test(s) && !/core\/game|data\/game/.test(s) && !s.startsWith('./') && !/\/game(\/index)?$/.test(s)).map((s) => `${f} → ${s}`));
+      .flatMap((f) =>
+        staticImportsOf(f)
+          .filter((s) => /(^|\/)game(\/|$)/.test(s) && !/core\/game|data\/game/.test(s) && !s.startsWith('./') && !/\/game(\/index)?$/.test(s))
+          .map((s) => `${f} → ${s}`),
+      );
     expect(offenders).toEqual([]);
     expect(staticImportsOf(join('src', 'game', 'index.ts'))).toEqual([]);
     expect(readFileSync(join('src', 'game', 'index.ts'), 'utf8')).toMatch(/import\(['"]\.\/GameView['"]\)/);
   });
 });
-

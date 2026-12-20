@@ -15,6 +15,8 @@ import { useRuntime } from '../engine/runtime';
 import { TapSurface } from '../interaction/TapSurface';
 import { goTo } from '../interaction/controller';
 import { EditLayer } from '../edit/EditLayer';
+import { DecorLayer } from '../decor/DecorLayer';
+import { InteractableTargets } from '../interaction/InteractableTargets';
 import { sceneViewFor } from './registry';
 
 /** Anillo que se desvanece donde se ha tocado (0,6 s; luego deja de dibujarse). */
@@ -89,6 +91,7 @@ export function SceneHost({
   const plots = useRuntime((s) => s.plots);
   const now = useGrowthClock(plots);
   const editing = useRuntime((s) => s.edit !== null);
+  const decor = useRuntime((s) => s.edit?.decor ?? s.decor);
   const tap = (p: { x: number; z: number }) => {
     if (!isGesturing() && !editing) goTo(placed, p);
   };
@@ -110,6 +113,8 @@ export function SceneHost({
           </mesh>
         </>
       )}
+      <DecorLayer decor={decor} />
+      {!editing && <InteractableTargets scene={scene} onTap={tap} />}
       <TapSurface size={scene.size} onTap={tap} />
       <TapMarker />
       <EditLayer base={base} />

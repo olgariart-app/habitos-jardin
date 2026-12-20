@@ -46,7 +46,7 @@ export type InventoryItem = {
 /** Cambio de unidades de un objeto (positivo: entra; negativo: sale). */
 export type ItemDelta = { itemId: string; quantity: number };
 
-export type LedgerKind = 'regalo' | 'compra' | 'venta' | 'plantar' | 'recoger';
+export type LedgerKind = 'regalo' | 'compra' | 'venta' | 'plantar' | 'recoger' | 'compra-deco' | 'cocinar' | 'recoger-cocina' | 'exponer' | 'retirar';
 
 /**
  * Registro interno de una operación (para pruebas y depuración): qué pasó, cuántas monedas
@@ -77,5 +77,16 @@ export type ProgressEntry = {
 export type GardenLayout = {
   sceneId: string;
   items: Record<string, Vec2>;
+  /** Decoración colocada en la zona (desde la versión 0.12). Sin ella, ninguna. */
+  decor?: PlacedDecor[];
   updatedAt: ISODateTime;
 };
+
+/**
+ * Una decoración colocada: su propio id (cada unidad colocada es distinta), qué objeto del
+ * catálogo es, dónde está y cuántos cuartos de vuelta está girada (0–3). Nada del modelo 3D.
+ */
+export type PlacedDecor = { id: string; itemId: string; x: number; z: number; rot: number };
+
+/** Decoración y ropa que tiene el jugador (comprada), colocada o no. Tabla `collection`. */
+export type OwnedItem = { itemId: string; quantity: number };

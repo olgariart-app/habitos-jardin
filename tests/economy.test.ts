@@ -10,7 +10,7 @@ import { applyItemChanges, freeSlots, slotsUsed } from '../src/core/game/invento
 
 const H = 3600_000;
 const t0 = new Date('2026-12-20T10:00:00Z');
-const state = (over: Partial<EconomyState> = {}): EconomyState => ({ coins: 0, items: [], capacity: 20, giftGiven: false, ...over });
+const state = (over: Partial<EconomyState> = {}): EconomyState => ({ coins: 0, items: [], capacity: 20, giftGiven: false, owned: [], ...over });
 const fullInventory = (n = 20) => Array.from({ length: n }, (_, i) => ({ itemId: `objeto-${i}`, quantity: 1 }));
 
 describe('catálogo central', () => {
@@ -72,21 +72,12 @@ describe('economía equilibrada', () => {
 
 describe('catálogo de la tienda', () => {
   const familyOf = (id: string) => (getItem(id)?.category === 'semillas' ? 'semillas' : 'cultivos');
-  it('muestra todas las familias previstas; solo las dos semillas se pueden comprar', () => {
+  it('muestra solo productos básicos (sin elaborados); solo las dos semillas se pueden comprar', () => {
     const list = catalogOf('semillas', familyOf);
-    expect(PRODUCT_FAMILIES.map((f) => f.name)).toEqual([
-      'Semillas',
-      'Cultivos y frutas',
-      'Ingredientes',
-      'Productos de cocina',
-      'Bebidas',
-      'Repostería',
-      'Conservas',
-      'Otros productos',
-    ]);
+    expect(PRODUCT_FAMILIES.map((f) => f.name)).toEqual(['Semillas', 'Cultivos y frutas', 'Ingredientes básicos', 'Otros productos básicos']);
     for (const f of PRODUCT_FAMILIES) expect(list.some((e) => e.family === f.id)).toBe(true);
     expect(list.filter((e) => e.status === 'disponible').map((e) => e.id)).toEqual(['semilla-zanahoria', 'semilla-fresa']);
-    expect(list.filter((e) => e.status === 'proximamente').length).toBe(8);
+    expect(list.filter((e) => e.status === 'proximamente').length).toBe(4);
     // Lo disponible va primero dentro de su familia.
     expect(list.slice(0, 3).map((e) => e.status)).toEqual(['disponible', 'disponible', 'proximamente']);
   });
@@ -161,6 +152,7 @@ describe('regalo inicial', () => {
         { itemId: 'semilla-zanahoria', quantity: 3 },
         { itemId: 'semilla-fresa', quantity: 2 },
       ],
+      owned: [],
     });
     expect(giveWelcomeGift(r.ok ? r.state : state())).toMatchObject({ ok: false, reason: 'regalo-ya-entregado' });
   });

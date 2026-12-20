@@ -18,6 +18,8 @@ export type ItemDef = {
   name: string; // en singular
   plural: string;
   category: ItemCategoryId;
+  /** Elaboración propia (se prepara en la cocina): no se compra, y se puede exponer en el escaparate. */
+  crafted?: boolean;
 };
 
 const registry = new Map<string, ItemDef>();
@@ -48,5 +50,12 @@ export const ITEMS: ItemDef[] = [
   { id: 'semilla-fresa', name: 'Semilla de fresa', plural: 'Semillas de fresa', category: 'semillas' },
   { id: 'zanahoria', name: 'Zanahoria', plural: 'Zanahorias', category: 'cosechas' },
   { id: 'fresa', name: 'Fresa', plural: 'Fresas', category: 'cosechas' },
+  // Elaboraciones de la cocina (ver catalog/kitchen.ts).
+  { id: 'ensalada-zanahoria', name: 'Ensalada de zanahoria', plural: 'Ensaladas de zanahoria', category: 'cosechas', crafted: true },
+  { id: 'macedonia-fresa', name: 'Macedonia de fresa', plural: 'Macedonias de fresa', category: 'cosechas', crafted: true },
+  { id: 'bol-huerta', name: 'Bol de la huerta', plural: 'Boles de la huerta', category: 'cosechas', crafted: true },
+  // Elaboraciones de máquinas que aún no existen (sus recetas están bloqueadas).
+  { id: 'zumo-zanahoria', name: 'Zumo de zanahoria', plural: 'Zumos de zanahoria', category: 'cosechas', crafted: true },
+  { id: 'mermelada-fresa', name: 'Mermelada de fresa', plural: 'Mermeladas de fresa', category: 'cosechas', crafted: true },
 ];
 ITEMS.forEach(registerItem);

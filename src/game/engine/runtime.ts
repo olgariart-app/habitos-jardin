@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import type { Walker } from '../../core/game/movement';
 import type { Interactable } from '../../core/game/interactions';
 import type { Layout } from '../../core/game/layout';
-import type { Plot, Vec2, WorldState } from '../../core/game/types';
+import type { PlacedDecor, Plot, Vec2, WorldState } from '../../core/game/types';
 
 export type GameRuntime = {
   world: WorldState | null;
@@ -14,14 +14,28 @@ export type GameRuntime = {
   active: Interactable | null; // elemento junto al que ha llegado (su panel está abierto)
   plots: Record<string, Plot>; // estado de las parcelas del escenario (lo guardado)
   layout: Layout; // distribución guardada de la zona (dónde están la casa y las parcelas)
+  decor: PlacedDecor[]; // decoración colocada y guardada en la zona
+  travelling: boolean; // pasando de una zona a otra (fundido)
   edit: EditState | null; // modo de edición del jardín (null = jugando)
   contextLost: number;
 };
 
-/** Modo de edición: distribución en borrador (aún sin guardar) y elemento elegido. */
-export type EditState = { draft: Layout; selected: string | null; dragging: boolean };
+/** Modo de edición: distribución y decoración en borrador (aún sin guardar) y elemento elegido. */
+export type EditState = { draft: Layout; decor: PlacedDecor[]; selected: string | null; dragging: boolean };
 
-const initial: GameRuntime = { world: null, walker: null, marker: null, pending: null, active: null, plots: {}, layout: {}, edit: null, contextLost: 0 };
+const initial: GameRuntime = {
+  world: null,
+  walker: null,
+  marker: null,
+  pending: null,
+  active: null,
+  plots: {},
+  layout: {},
+  decor: [],
+  travelling: false,
+  edit: null,
+  contextLost: 0,
+};
 let state = initial;
 const listeners = new Set<() => void>();
 

@@ -8,13 +8,7 @@ import { HabitDetailScreen } from './screens/HabitDetailScreen';
 import { AllHabitsScreen } from './screens/AllHabitsScreen';
 import { WorldScreen } from './screens/WorldScreen';
 import { StatsScreen } from './screens/StatsScreen';
-import {
-  ProfileAccountScreen,
-  ProfileAppearanceScreen,
-  ProfileHabitsScreen,
-  ProfileNotificationsScreen,
-  ProfileScreen,
-} from './screens/ProfileScreen';
+import { ProfileAccountScreen, ProfileAppearanceScreen, ProfileHabitsScreen, ProfileNotificationsScreen, ProfileScreen } from './screens/ProfileScreen';
 import { ProfileDataScreen } from './screens/ProfileDataScreen';
 
 function BackupBanner() {
@@ -24,8 +18,7 @@ function BackupBanner() {
   return (
     <button className="banner" onClick={() => nav('/perfil/datos')}>
       <span>
-        <strong>Haz una copia de seguridad.</strong>{' '}
-        {s.lastExportAt ? 'Han pasado varios días desde la última.' : 'Aún no has guardado ninguna.'}
+        <strong>Haz una copia de seguridad.</strong> {s.lastExportAt ? 'Han pasado varios días desde la última.' : 'Aún no has guardado ninguna.'}
       </span>
       <span className="banner-go">Ir</span>
     </button>

@@ -4,17 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import type { ISODate } from '../../core/types';
 import { addDays, compareDays, isoWeekday, localDay } from '../../core/habits/dates';
 import { WEEKDAY_SHORT } from '../../core/habits/describe';
-import {
-  dayActivity,
-  heatLevel,
-  monthRange,
-  periodSummary,
-  previousRange,
-  weekRange,
-  type DayItem,
-  type GoalGroup,
-  type Range,
-} from '../../core/habits/stats';
+import { dayActivity, heatLevel, monthRange, periodSummary, previousRange, weekRange, type DayItem, type GoalGroup, type Range } from '../../core/habits/stats';
 import { GLOBAL_THRESHOLD, globalStreaks } from '../../core/habits/streaks';
 import { useCategories, useHabits, useLogs } from '../../data/habitsRepo';
 import { useAppStatus } from '../appStatus';
@@ -55,11 +45,8 @@ function itemText(i: DayItem): string {
   }
   if (!i.done) return `${num(i.amount)} de ${num(i.target)} ${i.unit} (sesión sin completar)`;
   const p = i.period!;
-  const when =
-    p.kind === 'timesPerMonth' ? 'ese mes' : p.kind === 'everyNDays' ? 'en ese intervalo' : 'esa semana';
-  return p.value > p.goal
-    ? `Sesión ${p.value} ${when} (objetivo de ${p.goal} ya cumplido)`
-    : `Sesión ${p.value} de ${p.goal} ${when}`;
+  const when = p.kind === 'timesPerMonth' ? 'ese mes' : p.kind === 'everyNDays' ? 'en ese intervalo' : 'esa semana';
+  return p.value > p.goal ? `Sesión ${p.value} ${when} (objetivo de ${p.goal} ya cumplido)` : `Sesión ${p.value} de ${p.goal} ${when}`;
 }
 
 export function StatsScreen() {
@@ -107,10 +94,7 @@ export function StatsScreen() {
     for (let d = range.start; compareDays(d, range.end) <= 0; d = addDays(d, 1)) out.push(d);
     return out;
   }, [range.start, range.end]);
-  const activity = useMemo(
-    () => (logs ? new Map(days.map((d) => [d, dayActivity(calHabits, logs, d, today, ws)])) : null),
-    [days, calHabits, logs, today, ws],
-  );
+  const activity = useMemo(() => (logs ? new Map(days.map((d) => [d, dayActivity(calHabits, logs, d, today, ws)])) : null), [days, calHabits, logs, today, ws]);
 
   if (!data || !activity || !global || !habits || !logs) return null;
   const weeks = (k: number) => `${k} ${k === 1 ? 'semana' : 'semanas'}`;
@@ -193,11 +177,7 @@ export function StatsScreen() {
           </>
         )}
         <p className="evo-phrase">{phrase(total.rate)}</p>
-        {current.open && (
-          <p className="muted small">
-            {kind === 'week' ? 'Semana aún en curso' : 'Mes aún en curso'}: lo que falta no cuenta como fallo.
-          </p>
-        )}
+        {current.open && <p className="muted small">{kind === 'week' ? 'Semana aún en curso' : 'Mes aún en curso'}: lo que falta no cuenta como fallo.</p>}
         {comparison && <p className="muted small evo-compare">{comparison}</p>}
 
         <ul className="plain-list evo-groups" aria-label="Desglose por tipo de objetivo">
@@ -206,9 +186,7 @@ export function StatsScreen() {
             return (
               <li key={g} className="evo-group">
                 <span>{GROUP_LABEL[g]}</span>
-                <span className="muted">
-                  {t.evaluated === 0 ? 'Sin objetivos' : `${t.completed} de ${t.evaluated}`}
-                </span>
+                <span className="muted">{t.evaluated === 0 ? 'Sin objetivos' : `${t.completed} de ${t.evaluated}`}</span>
                 <strong>{t.rate === null ? '—' : `${t.rate}%`}</strong>
               </li>
             );
@@ -222,13 +200,24 @@ export function StatsScreen() {
             Todos
           </button>
           {usedCats.map((c) => (
-            <button key={c.id} role="radio" aria-checked={catFilter === c.id} className={`chip ${catFilter === c.id ? 'on' : ''}`} onClick={() => setCatFilter(c.id)}>
+            <button
+              key={c.id}
+              role="radio"
+              aria-checked={catFilter === c.id}
+              className={`chip ${catFilter === c.id ? 'on' : ''}`}
+              onClick={() => setCatFilter(c.id)}
+            >
               <i className="dot" style={{ background: c.color }} />
               {c.name}
             </button>
           ))}
           {hasUncategorized && (
-            <button role="radio" aria-checked={catFilter === 'none'} className={`chip ${catFilter === 'none' ? 'on' : ''}`} onClick={() => setCatFilter('none')}>
+            <button
+              role="radio"
+              aria-checked={catFilter === 'none'}
+              className={`chip ${catFilter === 'none' ? 'on' : ''}`}
+              onClick={() => setCatFilter('none')}
+            >
               Sin categoría
             </button>
           )}
@@ -313,8 +302,7 @@ export function StatsScreen() {
           </div>
         </div>
         <p className="muted small">
-          Una semana cuenta cuando cumples al menos el {GLOBAL_THRESHOLD}% de sus objetivos, de todas las frecuencias. La semana
-          en curso nunca rompe la racha.
+          Una semana cuenta cuando cumples al menos el {GLOBAL_THRESHOLD}% de sus objetivos, de todas las frecuencias. La semana en curso nunca rompe la racha.
         </p>
       </section>
     </>

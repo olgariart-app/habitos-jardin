@@ -164,6 +164,38 @@ export const GARDEN_SCENE: SceneDef = {
   ],
   // El camino no se puede tapar. El primer tramo empieza a un paso de la puerta (la casa
   // en su sitio de siempre está justo al final del camino).
+  interactables: [
+    // Tocar la casa lleva a su puerta; desde allí se entra.
+    {
+      id: 'casa',
+      kind: 'puerta',
+      name: 'La casa',
+      center: HOUSE.center,
+      w: HOUSE.w,
+      d: HOUSE.d,
+      height: 2.6,
+      owner: 'casa',
+      stand: { x: HOUSE.center.x, z: HOUSE.center.z + HOUSE.d / 2 + 0.65 },
+      travel: { sceneId: 'casa-baja', arriveAt: 'salida-casa' },
+      action: 'Entrar en casa',
+    },
+    // El camino sale del jardín por abajo: lleva al pueblo.
+    {
+      id: 'salida-pueblo',
+      kind: 'salida',
+      name: 'Camino al pueblo',
+      center: { x: -3.6, z: 6.45 },
+      w: 1.2,
+      d: 0.7,
+      height: 0.6,
+      stand: { x: -3.6, z: 6.0 },
+      travel: { sceneId: 'pueblo', arriveAt: 'salida-jardin' },
+      action: 'Ir al pueblo',
+    },
+  ],
+  decorZone: true,
+  editLabel: 'el jardín',
+  kindOf: 'exterior',
   keepClear: PATH_SEGMENTS.map((s, i) => ({ from: i === 0 ? { x: s.from.x, z: s.from.z + 0.7 } : s.from, to: s.to, width: 0.9 })),
   placeStep: 0.25,
 };

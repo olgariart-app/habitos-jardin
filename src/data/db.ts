@@ -1,7 +1,20 @@
 // Base de datos local (IndexedDB, mediante Dexie). Es lo único que sabe dónde
 // se guardan los datos; el resto de la app usa los repositorios y servicios.
 import Dexie, { type Table } from 'dexie';
-import type { Category, GardenLayout, Habit, HabitLog, InventoryItem, LedgerEntry, Plot, ProgressEntry, Setting, TableName, WorldState } from '../core/types';
+import type {
+  Category,
+  GardenLayout,
+  OwnedItem,
+  Habit,
+  HabitLog,
+  InventoryItem,
+  LedgerEntry,
+  Plot,
+  ProgressEntry,
+  Setting,
+  TableName,
+  WorldState,
+} from '../core/types';
 import { HABIT_TABLES, TABLE_NAMES } from '../core/types';
 import type { Backup } from '../core/backup/format';
 
@@ -27,6 +40,7 @@ export class AppDB extends Dexie {
   progress!: Table<ProgressEntry, string>;
   ledger!: Table<LedgerEntry, string>;
   layout!: Table<GardenLayout, string>;
+  collection!: Table<OwnedItem, string>;
   settings!: Table<Setting, string>;
   meta!: Table<MetaEntry, string>;
   snapshots!: Table<Snapshot, number>;
@@ -60,6 +74,11 @@ export class AppDB extends Dexie {
     // vacía: sin fila, cada zona usa su distribución de siempre.
     this.version(4).stores({
       layout: 'sceneId',
+    });
+    // Versión 5: decoración y ropa compradas en el bazar del pueblo (tabla nueva y vacía). Lo
+    // colocado va en «layout» de cada zona; la cocina y el escaparate, en «progress».
+    this.version(5).stores({
+      collection: 'itemId',
     });
   }
 }

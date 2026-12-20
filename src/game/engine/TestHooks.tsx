@@ -5,6 +5,7 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Color, Vector3 } from 'three';
+import { loadedModelCount } from './assets';
 import { setSkyClock } from './clock';
 import { getRuntime } from './runtime';
 
@@ -19,6 +20,8 @@ export function TestHooks() {
       runtime: () => getRuntime(),
       zoom: () => camera.zoom,
       render: () => ({ ...gl.info.render }),
+      /** Memoria gráfica en uso (geometrías y texturas) y modelos cargados: para ver que se liberan. */
+      memory: () => ({ ...gl.info.memory, models: loadedModelCount() }),
       view: () => getRuntime().world?.camera ?? null,
       setSkyClock: (at: string | null) => setSkyClock(at),
       /** Luz de la escena: intensidades y color de fondo (para comprobar el día y la noche). */

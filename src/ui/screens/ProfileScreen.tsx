@@ -282,9 +282,7 @@ export function ProfileNotificationsScreen() {
       <SubHeader title="Notificaciones" />
       <section className="card">
         <h2>Aviso de copia de seguridad</h2>
-        <p className="muted small">
-          Cuando pasan los días elegidos sin exportar una copia, al abrir la app aparece un aviso arriba.
-        </p>
+        <p className="muted small">Cuando pasan los días elegidos sin exportar una copia, al abrir la app aparece un aviso arriba.</p>
         <div className="kv">
           <span>Avisarme cada</span>
           <strong>{s.settings.backupReminderDays ?? DEFAULT_REMINDER_DAYS} días</strong>
@@ -297,13 +295,10 @@ export function ProfileNotificationsScreen() {
       <section className="card">
         <h2>Recordatorios de hábitos</h2>
         <p className="muted small">
-          Por ahora no hay recordatorios a una hora concreta. Una app web instalada en el iPhone no puede programar avisos
-          en el propio teléfono; solo podría recibirlos desde un servidor externo, y preferimos que tus datos no salgan del
-          iPhone.
+          Por ahora no hay recordatorios a una hora concreta. Una app web instalada en el iPhone no puede programar avisos en el propio teléfono; solo podría
+          recibirlos desde un servidor externo, y preferimos que tus datos no salgan del iPhone.
         </p>
-        <p className="muted small">
-          Si más adelante los quieres, la opción sin servidor es crear una automatización con la app Atajos de Apple.
-        </p>
+        <p className="muted small">Si más adelante los quieres, la opción sin servidor es crear una automatización con la app Atajos de Apple.</p>
       </section>
     </>
   );

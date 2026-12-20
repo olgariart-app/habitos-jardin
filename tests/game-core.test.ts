@@ -129,7 +129,11 @@ describe('cultivos (independientes de su aspecto)', () => {
 describe('plantar en las parcelas (fase de plantación)', () => {
   const now = new Date('2026-12-20T00:15:42.123Z');
   it('el catálogo tiene solo zanahoria y fresa', () => {
-    expect(listCrops().filter((c) => c.id !== 'prueba').map((c) => c.id)).toEqual(['zanahoria', 'fresa']);
+    expect(
+      listCrops()
+        .filter((c) => c.id !== 'prueba')
+        .map((c) => c.id),
+    ).toEqual(['zanahoria', 'fresa']);
     expect(getCrop('zanahoria')?.name).toBe('Zanahoria');
     expect(getCrop('fresa')?.name).toBe('Fresa');
   });
@@ -289,7 +293,12 @@ describe('jardín del MVP (datos)', async () => {
       const i = stack.pop()!;
       const ix = Math.floor(i / g.n);
       const iz = i % g.n;
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (const [dx, dz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
         const jx = ix + dx;
         const jz = iz + dz;
         if (jx < 0 || jz < 0 || jx >= g.n || jz >= g.n) continue;
@@ -306,7 +315,7 @@ describe('jardín del MVP (datos)', async () => {
     expect(reached).toBe(free);
   });
   it('cada parcela tiene un punto de llegada pegado a ella y con ruta desde el inicio', () => {
-    for (const p of interactablesOf(GARDEN_SCENE)) {
+    for (const p of interactablesOf(GARDEN_SCENE).filter((t) => t.kind === 'plot')) {
       const a = approachPoint(g, p, GARDEN_SCENE.spawn)!;
       expect(findPath(g, GARDEN_SCENE.spawn, a).length).toBeGreaterThan(0);
       expect(Math.abs(a.x - p.center.x)).toBeLessThan(1.3);

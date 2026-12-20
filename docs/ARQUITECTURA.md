@@ -152,6 +152,38 @@ src/
 - La navegación sí es por zona (una cuadrícula por ficha). Unir zonas o hacer un mapa más
   grande cambiaría esa parte y la vista, no las parcelas ni los cultivos.
 
+## Personalización (versión 0.12.0)
+
+Cada parte está separada y no depende de los modelos 3D:
+
+| Parte | Dónde |
+| --- | --- |
+| Catálogo de decoración y ropa (precio, zonas permitidas, huella, si gira, capa suelo/objeto) | `core/game/catalog/decor.ts` |
+| Compra en el bazar (`buyDecor`) y propiedad (`owned`, tabla `collection`) | `core/game/economy.ts`, `data/game/economyRepo.ts` |
+| Colocación (huella girada, validación, propiedad entre zonas, sitio libre) | `core/game/layout.ts` (`editItemsOf`, `validateLayout`, `ownershipProblems`, `findFreeSpot`) |
+| Guardar la decoración colocada | `data/game/layoutRepo.ts` (fila `layout` de cada zona: `{ sceneId, items, decor }`) |
+| Zonas nuevas (pueblo, planta baja, loft) | `core/game/catalog/town.ts`, `core/game/catalog/house.ts` |
+| Puertas, salidas, escalera, estación, escaparate, tienda | `InteractableDef` en la ficha de la zona (`travel`, `stand`, `machineId`, `slots`) |
+| Máquinas y recetas | `core/game/catalog/kitchen.ts` (`registerMachine`, `registerRecipe`) |
+| Cocinar y recoger | `core/game/kitchen.ts`; guardado en `progress['cocina']` |
+| Escaparate | `core/game/showcase.ts`; guardado en `progress['escaparate']` |
+| Vistas 3D | `game/scenes/town`, `game/scenes/interior`, `game/decor` (cada una se descarga al entrar en su zona) |
+| Paneles | `game/interaction/InteractPanel.tsx`; bandeja de decoración en `game/edit/EditBar.tsx`; bazar en `ui/world/BazaarScreen.tsx` |
+
+- **Comprado, guardado y colocado.** Lo comprado está en `collection` (`{ itemId, quantity }`).
+  Lo colocado está en la fila `layout` de cada zona. Lo guardado es comprado menos colocado en
+  todas las zonas. `saveLayout` lo comprueba dentro de la misma transacción, así nunca hay más
+  objetos colocados que comprados.
+- **Viajar entre zonas.** Una puerta con `travel: { sceneId, arriveAt }` lleva a la zona
+  indicada. El personaje aparece en el `stand` del elemento `arriveAt` de esa zona, que se mueve
+  con la casa si se ha movido. El mundo guarda la zona nueva; `SceneHost` se monta de nuevo
+  para esa zona y la anterior se libera (modelos con recuento de uso).
+- **Huecos para el futuro.** `reserved` en la planta baja (`cocina-2`, `cocina-3`, `cocina-4`).
+  Para añadir un horno: marcarlo como disponible en el catálogo y poner una estación con
+  `machineId: 'horno'` en uno de esos huecos. Las recetas que lo usan dejarán de estar bloqueadas.
+- **Mesas y sillas.** `DINING` en `catalog/house.ts`: cada una con su id, su sitio y su `model`.
+  Cambiar el modelo no cambia los datos.
+
 ## Rendimiento (iPhone)
 
 - Dibujo bajo demanda: solo mientras algo se mueve.
@@ -161,6 +193,8 @@ src/
 
 ## Cómo añadir algo en fases futuras
 
+- Decoración nueva: su ficha en `core/game/catalog/decor.ts` (aparece en el bazar y en la bandeja de las zonas que diga `placement.scenes`) y su aspecto en `game/decor/DecorModel.tsx` y `shared/DecorIcon.tsx`.
+- Receta nueva: `registerRecipe` en `core/game/catalog/kitchen.ts` (sale sola en el panel de su máquina).
 - Escenario: `registerScene(ficha)` en `core/game/catalog/scenes.ts` y su vista con
   `registerSceneView(id, () => import(...))` en `game/scenes/registry.ts`.
 - Cultivo: su ficha (categoría, `growHours` y etapas) con `registerCrop` en `core/game/catalog/crops.ts` (aparece solo en el panel) y, si se quiere, su aspecto en `game/crops/CropPatch.tsx` y el icono de su cosecha en `shared/ItemIcon.tsx`; para que gaste semilla y dé cosecha, `seedItemId`, `harvestItemId` y `harvestQuantity`. Sin aspecto propio se ve un brote genérico.

@@ -13,6 +13,7 @@ import { DECOR, DETAILS, GARDEN_SIZE, HOUSE, PATH_SEGMENTS, PLANTS, PLOT_D, PLOT
 import type { MovableDef, SceneDef } from '../../../core/game/catalog/scenes';
 import { movablesOf } from '../../../core/game/layout';
 import { useDaylight } from '../../engine/useDaylight';
+import { SkyLights as Lights } from '../sky';
 import { isGesturing } from '../../camera/gestures';
 import { getCrop } from '../../../core/game/catalog/crops';
 import { plotGrowth } from '../../../core/game/crops';
@@ -22,55 +23,13 @@ import type { SceneViewProps } from '../registry';
 import { Forest, forestPreview } from './Forest';
 import { groupBy, Pieces, sampleMaterial, tiled, type Placement } from './pieces';
 
-export const NATURE_MODEL_URL = `${import.meta.env.BASE_URL}models/naturaleza.glb`;
-export const HOUSE_MODEL_URL = `${import.meta.env.BASE_URL}models/casa.glb`;
+import { HOUSE_MODEL_URL, NATURE_MODEL_URL } from './urls';
+export { HOUSE_MODEL_URL, NATURE_MODEL_URL };
 
 /** Metros que ocupa una repetición de la textura del césped y del camino. */
 const GRASS_TILE = 2.6;
 const PATH_TILE = 1.6;
 const PATH_WIDTH = 1.1;
-
-// Colores del día y de la noche. La noche es azulada pero deja ver bien caminos y parcelas.
-const SKY = {
-  background: [new Color('#f3ece0'), new Color('#1f2a42')],
-  hemiSky: [new Color('#fff3dc'), new Color('#8a9fd6')],
-  hemiGround: [new Color('#7d8f62'), new Color('#2f3a52')],
-  sun: [new Color('#ffe2b8'), new Color('#b4c6ff')],
-};
-const mix = ([day, night]: Color[], k: number) => night.clone().lerp(day, k);
-
-/**
- * Luz del jardín según la hora (k: 0 = noche, 1 = día). Siempre las mismas dos luces (cambiar
- * cuántas hay obligaría a recompilar todos los materiales): solo cambian su color e
- * intensidad, y el color del fondo. Cada cambio pide un único dibujo.
- */
-function Lights({ k }: { k: number }) {
-  const gl = useThree((s) => s.gl);
-  const scene = useThree((s) => s.scene);
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => {
-    gl.setClearColor(mix(SKY.background, k));
-    scene.userData.daylight = k;
-    invalidate();
-  }, [gl, scene, k, invalidate]);
-  return (
-    <>
-      <hemisphereLight args={[mix(SKY.hemiSky, k), mix(SKY.hemiGround, k), 0.75 + 0.25 * k]} />
-      <directionalLight
-        position={[6, 12, 4]}
-        intensity={0.5 + 1.0 * k}
-        color={mix(SKY.sun, k)}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-10}
-        shadow-camera-right={10}
-        shadow-camera-top={10}
-        shadow-camera-bottom={-10}
-        shadow-bias={-0.0005}
-      />
-    </>
-  );
-}
 
 /**
  * Ventanas y farolillo de la casa encendidos de noche (brillo propio de sus materiales, sin

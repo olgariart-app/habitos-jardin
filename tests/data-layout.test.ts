@@ -25,11 +25,13 @@ afterEach(async () => {
   await Dexie.delete(db.name);
 });
 
-const moved = { 'parcela-3': { x: 4.5, z: 5.25 }, casa: { x: 0.25, z: -3.5 } };
+const movedItems = { 'parcela-3': { x: 4.5, z: 5.25 }, casa: { x: 0.25, z: -3.5 } };
+const moved = { items: movedItems, decor: [] };
+const EMPTY = { items: {}, decor: [] };
 
 describe('distribución guardada', () => {
   it('sin guardar nada es la de siempre', async () => {
-    expect(await loadLayout(db, GARDEN_SCENE)).toEqual({});
+    expect(await loadLayout(db, GARDEN_SCENE)).toEqual(EMPTY);
   });
   it('guardar y recuperar después de cerrar y abrir', async () => {
     expect(await saveLayout(db, GARDEN_SCENE, moved, undefined, t0)).toEqual({ ok: true, layout: moved });
@@ -37,15 +39,15 @@ describe('distribución guardada', () => {
     db = createDB(db.name);
     await db.open();
     expect(await loadLayout(db, GARDEN_SCENE)).toEqual(moved);
-    expect(await db.layout.get('jardin')).toEqual({ sceneId: 'jardin', items: moved, updatedAt: t0.toISOString() });
+    expect(await db.layout.get('jardin')).toEqual({ sceneId: 'jardin', items: movedItems, decor: [], updatedAt: t0.toISOString() });
   });
   it('una distribución no válida no se guarda (y la anterior se queda)', async () => {
     await saveLayout(db, GARDEN_SCENE, moved, undefined, t0);
-    const bad = await saveLayout(db, GARDEN_SCENE, { 'parcela-1': { x: 2.4, z: 3.4 } });
+    const bad = await saveLayout(db, GARDEN_SCENE, { items: { 'parcela-1': { x: 2.4, z: 3.4 } }, decor: [] });
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(bad.problems.map((p) => p.kind)).toContain('solapa');
     expect(await loadLayout(db, GARDEN_SCENE)).toEqual(moved);
-    expect((await saveLayout(db, GARDEN_SCENE, { 'parcela-1': { x: 6.5, z: 0 } })).ok).toBe(false);
+    expect((await saveLayout(db, GARDEN_SCENE, { items: { 'parcela-1': { x: 6.5, z: 0 } }, decor: [] })).ok).toBe(false);
   });
   it('cancelar = no guardar: lo guardado sigue igual', async () => {
     await saveLayout(db, GARDEN_SCENE, moved, undefined, t0);
@@ -54,8 +56,8 @@ describe('distribución guardada', () => {
   });
   it('volver a la distribución de siempre deja la fila vacía', async () => {
     await saveLayout(db, GARDEN_SCENE, moved, undefined, t0);
-    await saveLayout(db, GARDEN_SCENE, { casa: { x: -3.6, z: -3.6 } }, undefined, t0);
-    expect(await loadLayout(db, GARDEN_SCENE)).toEqual({});
+    await saveLayout(db, GARDEN_SCENE, { items: { casa: GARDEN_SCENE.movables!.find((m) => m.id === 'casa')!.center }, decor: [] }, undefined, t0);
+    expect(await loadLayout(db, GARDEN_SCENE)).toEqual(EMPTY);
   });
   it('mover parcelas conserva lo plantado', async () => {
     await ensureWelcomeGift(db, t0);
@@ -63,7 +65,9 @@ describe('distribución guardada', () => {
     const before = await db.plots.get('parcela-3');
     await saveLayout(db, GARDEN_SCENE, moved, undefined, t0);
     expect(await db.plots.get('parcela-3')).toEqual(before);
-    expect(applyLayout(GARDEN_SCENE, await loadLayout(db, GARDEN_SCENE)).plots.find((p) => p.id === 'parcela-3')?.center).toEqual(moved['parcela-3']);
+    expect(applyLayout(GARDEN_SCENE, (await loadLayout(db, GARDEN_SCENE)).items).plots.find((p) => p.id === 'parcela-3')?.center).toEqual(
+      movedItems['parcela-3'],
+    );
   });
   it('guarda a la vez la posición del personaje si se da', async () => {
     const world = await loadWorld(db, t0);
@@ -73,7 +77,7 @@ describe('distribución guardada', () => {
   });
   it('si la guardada deja de ser válida (cambió el jardín), se usa la de siempre', async () => {
     await db.layout.put({ sceneId: 'jardin', items: { 'parcela-1': { x: 2.4, z: 3.4 } }, updatedAt: t0.toISOString() });
-    expect(await loadLayout(db, GARDEN_SCENE)).toEqual({});
+    expect(await loadLayout(db, GARDEN_SCENE)).toEqual(EMPTY);
   });
 });
 
@@ -83,12 +87,12 @@ async function sha256(text: string) {
 }
 
 describe('copias de seguridad', () => {
-  it('una copia nueva (estructura 5) incluye la distribución y vuelve igual', async () => {
+  it('una copia nueva (estructura 6) incluye la distribución y vuelve igual', async () => {
     await loadTestData(db, 2);
     await saveLayout(db, GARDEN_SCENE, moved, undefined, t0);
     const before = await readAllData(db);
     const backup = await createBackup(db, '0.11.0');
-    expect(backup.schemaVersion).toBe(5);
+    expect(backup.schemaVersion).toBe(6);
     expect(backup.counts.layout).toBe(1);
     await db.layout.clear();
     const v = await validateBackup(JSON.stringify(backup));

@@ -2,6 +2,8 @@
 // carga de forma diferida escenario a escenario.
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import { GARDEN_SCENE } from '../../core/game/catalog/garden';
+import { HOUSE_GROUND_SCENE, HOUSE_LOFT_SCENE } from '../../core/game/catalog/house';
+import { TOWN_SCENE } from '../../core/game/catalog/town';
 import { registerScene, type SceneDef } from '../../core/game/catalog/scenes';
 import type { Plot, Vec2 } from '../../core/game/types';
 
@@ -26,6 +28,12 @@ export function sceneViewFor(sceneId: string) {
   return views.get(sceneId);
 }
 
-// Escenarios del juego.
+// Zonas del juego. Cada parte visual se descarga solo al entrar en su zona.
 registerScene(GARDEN_SCENE);
 registerSceneView(GARDEN_SCENE.id, () => import('./garden/GardenView'));
+registerScene(TOWN_SCENE);
+registerSceneView(TOWN_SCENE.id, () => import('./town/TownView'));
+registerScene(HOUSE_GROUND_SCENE);
+registerSceneView(HOUSE_GROUND_SCENE.id, () => import('./interior/InteriorView'));
+registerScene(HOUSE_LOFT_SCENE);
+registerSceneView(HOUSE_LOFT_SCENE.id, () => import('./interior/InteriorView'));
