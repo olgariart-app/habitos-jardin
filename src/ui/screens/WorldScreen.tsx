@@ -1,6 +1,6 @@
 // Mi mundo: el jardín 3D. El motor (Three.js) se descarga y arranca solo al abrir esta
 // pantalla, y al salir de ella se libera toda su memoria. Encima, el saldo y los accesos al
-// inventario y a la tienda: se abren como hojas sin recargar el jardín.
+// inventario (una hoja) y a la tienda (a pantalla completa), sin recargar el jardín.
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { WELCOME_GIFT } from '../../core/game/catalog/economy';
 import { itemCount } from '../../core/game/catalog/items';
@@ -10,7 +10,7 @@ import { loadGameView } from '../../game';
 import { Dialog } from '../components/Dialog';
 import { Coins } from '../world/Coins';
 import { InventorySheet } from '../world/InventorySheet';
-import { ShopSheet } from '../world/ShopSheet';
+import { ShopScreen } from '../world/ShopScreen';
 import { ScreenHeader } from './Placeholders';
 
 const GameView = lazy(loadGameView);
@@ -77,7 +77,7 @@ export function WorldScreen() {
         </Suspense>
       </div>
       {open === 'inventario' && <InventorySheet onClose={close} />}
-      {open === 'tienda' && <ShopSheet onClose={close} />}
+      {open === 'tienda' && <ShopScreen onClose={close} />}
       {gift && (
         <Dialog title="¡Regalo de bienvenida!" actions={[{ label: '¡Gracias!', kind: 'primary', onClick: () => setGift(false) }]}>
           <p>Para empezar tu huerto te regalamos:</p>

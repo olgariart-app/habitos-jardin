@@ -30,6 +30,7 @@ const TABLE_LABELS: Record<string, string> = {
   world: 'Mundo',
   progress: 'Progreso del juego',
   ledger: 'Registro de monedas',
+  layout: 'Distribución del jardín',
 };
 
 const REASON_LABELS: Record<Snapshot['reason'], string> = {

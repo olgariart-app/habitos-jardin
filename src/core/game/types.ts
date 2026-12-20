@@ -68,3 +68,14 @@ export type ProgressEntry = {
   key: string;
   value: unknown;
 };
+
+/**
+ * Distribución de una zona: dónde está cada elemento que se puede mover (la casa, las
+ * parcelas…), por su id. Un elemento que no aparece está en su sitio de siempre. No guarda
+ * nada de lo plantado: las parcelas conservan sus cultivos aunque cambien de sitio.
+ */
+export type GardenLayout = {
+  sceneId: string;
+  items: Record<string, Vec2>;
+  updatedAt: ISODateTime;
+};

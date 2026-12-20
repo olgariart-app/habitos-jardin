@@ -57,7 +57,7 @@ describe('regalo inicial', () => {
     const r = await ensureWelcomeGift(db, t0);
     expect(r?.ok).toBe(true);
     expect(await loadEconomy(db)).toEqual({
-      coins: 50,
+      coins: 20,
       capacity: 20,
       giftGiven: true,
       items: [
@@ -72,7 +72,7 @@ describe('regalo inicial', () => {
     expect(await ensureWelcomeGift(db)).toBeNull();
     // Dos aperturas a la vez tampoco lo duplican.
     await Promise.all([ensureWelcomeGift(db), ensureWelcomeGift(db)]);
-    expect((await loadEconomy(db)).coins).toBe(50);
+    expect((await loadEconomy(db)).coins).toBe(20);
     expect((await listLedger(db)).filter((e) => e.kind === 'regalo')).toHaveLength(1);
   });
   it('si falla a mitad, no queda nada entregado', async () => {
@@ -94,7 +94,7 @@ describe('ciclo completo en la base de datos', () => {
   it('comprar → plantar → recoger → vender, con registro de cada paso', async () => {
     await ensureWelcomeGift(db, t0);
     expect((await buyItem(db, 'semillas', 'semilla-fresa', 2, at(1000))).ok).toBe(true);
-    expect((await loadEconomy(db)).coins).toBe(20);
+    expect((await loadEconomy(db)).coins).toBe(10);
     expect((await plantSeed(db, 'parcela-1', 'jardin', 'zanahoria', at(2000))).ok).toBe(true);
     expect((await plantSeed(db, 'parcela-2', 'jardin', 'fresa', at(2000))).ok).toBe(true);
     let eco = await loadEconomy(db);
@@ -122,12 +122,12 @@ describe('ciclo completo en la base de datos', () => {
     expect((await sellItem(db, 'fresa', 1, at(6 * H))).ok).toBe(true);
     expect(await sellItem(db, 'fresa', 5, at(6 * H))).toMatchObject({ ok: false, reason: 'sin-unidades' });
     eco = await loadEconomy(db);
-    expect(eco.coins).toBe(20 + 18 + 9);
+    expect(eco.coins).toBe(10 + 21 + 9);
     expect(eco.items.find((i) => i.itemId === 'zanahoria')).toBeUndefined();
     expect(eco.items.find((i) => i.itemId === 'fresa')?.quantity).toBe(2);
     const log = await listLedger(db);
     expect(log.map((e) => e.kind)).toEqual(['regalo', 'compra', 'plantar', 'plantar', 'recoger', 'recoger', 'venta', 'venta']);
-    expect(log.at(-1)).toMatchObject({ coins: 9, balance: 47, items: [{ itemId: 'fresa', quantity: -1 }] });
+    expect(log.at(-1)).toMatchObject({ coins: 9, balance: 40, items: [{ itemId: 'fresa', quantity: -1 }] });
   });
   it('plantar sin semillas o en parcela ocupada no gasta nada', async () => {
     expect(await plantSeed(db, 'parcela-1', 'jardin', 'zanahoria', t0)).toMatchObject({ ok: false, reason: 'sin-semillas' });
@@ -154,7 +154,7 @@ describe('ciclo completo en la base de datos', () => {
   it('un fallo en medio de una compra no deja monedas sin semillas', async () => {
     await ensureWelcomeGift(db, t0);
     await expect(runEconomy(db, (s) => buy(s, 'semillas', 'semilla-fresa', 1), t0, true)).rejects.toThrow();
-    expect((await loadEconomy(db)).coins).toBe(50);
+    expect((await loadEconomy(db)).coins).toBe(20);
     expect((await loadEconomy(db)).items.find((i) => i.itemId === 'semilla-fresa')?.quantity).toBe(2);
   });
   it('el saldo y el inventario se conservan al cerrar y abrir', async () => {
@@ -163,7 +163,7 @@ describe('ciclo completo en la base de datos', () => {
     db.close();
     db = createDB(db.name);
     await db.open();
-    expect(await loadEconomy(db)).toMatchObject({ coins: 30, giftGiven: true, capacity: 20 });
+    expect(await loadEconomy(db)).toMatchObject({ coins: 12, giftGiven: true, capacity: 20 });
     expect(await db.progress.get(KEYS.capacity)).toEqual({ key: KEYS.capacity, value: 20 });
   });
 });
@@ -177,7 +177,7 @@ describe('copias de seguridad', () => {
     await plantSeed(db, 'parcela-1', 'jardin', 'fresa', t0);
     const before = await readAllData(db);
     const backup = await createBackup(db, '0.10.0');
-    expect(backup.schemaVersion).toBe(4);
+    expect(backup.schemaVersion).toBe(5);
     expect(backup.counts.ledger).toBe(2);
     await db.ledger.clear();
     await db.progress.clear();

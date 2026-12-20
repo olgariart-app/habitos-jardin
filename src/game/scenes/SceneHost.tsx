@@ -14,6 +14,7 @@ import { TestHooks } from '../engine/TestHooks';
 import { useRuntime } from '../engine/runtime';
 import { TapSurface } from '../interaction/TapSurface';
 import { goTo } from '../interaction/controller';
+import { EditLayer } from '../edit/EditLayer';
 import { sceneViewFor } from './registry';
 
 /** Anillo que se desvanece donde se ha tocado (0,6 s; luego deja de dibujarse). */
@@ -65,14 +66,18 @@ function useGrowthClock(plots: Record<string, Plot>): number {
 }
 
 export function SceneHost({
+  base,
   scene,
+  placed,
   onArrive,
   onMove,
   view,
   onViewChange,
   modelUrl,
 }: {
-  scene: SceneDef;
+  base: SceneDef; // la zona tal como está en el catálogo (sin distribución)
+  scene: SceneDef; // con la distribución que se ve (en edición, el borrador)
+  placed: SceneDef; // con la distribución guardada (por donde se camina)
   onArrive: () => void;
   onMove?: () => void;
   view?: CameraView;
@@ -83,8 +88,9 @@ export function SceneHost({
   const highlight = useRuntime((s) => s.active?.id ?? null);
   const plots = useRuntime((s) => s.plots);
   const now = useGrowthClock(plots);
+  const editing = useRuntime((s) => s.edit !== null);
   const tap = (p: { x: number; z: number }) => {
-    if (!isGesturing()) goTo(scene, p);
+    if (!isGesturing() && !editing) goTo(placed, p);
   };
   return (
     <>
@@ -92,7 +98,7 @@ export function SceneHost({
       <TestHooks />
       {View ? (
         <Suspense fallback={null}>
-          <View sceneId={scene.id} onTap={tap} highlight={highlight} plots={plots} now={now} />
+          <View sceneId={scene.id} scene={scene} placed={placed} onTap={tap} highlight={editing ? null : highlight} plots={plots} now={now} />
         </Suspense>
       ) : (
         <>
@@ -106,6 +112,7 @@ export function SceneHost({
       )}
       <TapSurface size={scene.size} onTap={tap} />
       <TapMarker />
+      <EditLayer base={base} />
       <Character modelUrl={modelUrl} onArrive={onArrive} onMove={onMove} />
     </>
   );

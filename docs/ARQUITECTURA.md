@@ -20,14 +20,16 @@ src/
       crops.ts          Estado de cada parcela, plantar, quitar, crecimiento por etapas; cosecha preparada
       inventory.ts      Casillas del inventario: añadir y gastar todo o nada
       economy.ts        Regalo, comprar, vender, plantar con semilla y recoger (operaciones puras)
+      layout.ts         Distribución de la zona (modo de edición): aplicar, ajustar y comprobar
+      daylight.ts       Luz de día según la hora (día y noche)
       camera.ts         Ajustes de la cámara oblicua
       world.ts          Mundo inicial y comprobaciones al cargar
   data/                 Base de datos (Dexie / IndexedDB)
-    db.ts               Tablas y versiones (v2 añade «world» y «progress»; v3 añade «ledger»)
+    db.ts               Tablas y versiones (v2 «world» y «progress»; v3 «ledger»; v4 «layout»)
     habitsRepo.ts …     Datos de hábitos
     backupService.ts    Exportar, importar, puntos de restauración
     game/               Datos del juego: gameRepo.ts, economyRepo.ts (transacciones de la economía)
-                        y guardado automático (autosave.ts)
+                        layoutRepo.ts (distribución del jardín) y guardado automático (autosave.ts)
   game/                 MOTOR 3D (Three.js + React Three Fiber), carga diferida
     index.ts            Única puerta de entrada: loadGameView() con import dinámico
     GameView.tsx        Carga el mundo, monta el lienzo y guarda automáticamente
@@ -39,10 +41,11 @@ src/
     character/          Personaje (modelo o forma provisional) y su movimiento
     crops/              Aspecto de los cultivos (plantitas provisionales e iconos), por id
     interaction/        Tocar el suelo → ruta → caminar; panel de la parcela (PlotPanel)
+    edit/               Modo de edición: botón, aviso, Guardar/Cancelar y arrastre en el lienzo
     lab/                Laboratorio solo de desarrollo (/lab.html, no se publica)
   shared/               Iconos de objetos (ItemIcon) que usan el juego y las pantallas
   ui/                   Pantallas de la app (Hábitos, Mi mundo, Evolución, Perfil)
-    world/              Monedas, inventario y tienda de «Mi mundo» (sin 3D)
+    world/              Monedas, inventario (con filtro) y tienda a pantalla completa (sin 3D)
 ```
 
 ## Reglas (comprobadas por `tests/architecture.test.ts`)
@@ -56,9 +59,10 @@ src/
 ## Datos
 
 - Tablas de hábitos: `categories`, `habits`, `logs`, `settings`.
-- Tablas del juego: `world` (escenario y personaje), `plots`, `inventory`, `progress`, `ledger`.
-- Copia de seguridad, estructura 4: un único archivo con todas las tablas. Una copia de la
-  estructura 3 (sin `ledger`) solo sustituye sus tablas: el registro se queda como está.
+- Tablas del juego: `world` (escenario y personaje), `plots`, `inventory`, `progress`, `ledger`, `layout`.
+- Copia de seguridad, estructura 5: un único archivo con todas las tablas. Una copia antigua solo
+  sustituye las tablas que tenía: la 3 no borra el registro (`ledger`) y la 4 no borra la
+  distribución del jardín (`layout`).
 - Al importar o restaurar una copia de la estructura 1 o 2 (sin juego) solo se sustituyen las
   tablas de hábitos; el juego se queda como está.
 - El guardado del juego agrupa cambios seguidos. La posición se guarda mientras camina (como
@@ -104,6 +108,39 @@ src/
 - El regalo se marca una vez; al importar o restaurar una copia, la marca nunca vuelve a «no
   entregado». Borrar todos los datos empieza partida nueva (y vuelve a dar el regalo).
 
+## Distribución del jardín (modo de edición)
+
+- La ficha de la zona dice qué se puede mover (`movables`: id, huella, posición de siempre y,
+  si hace falta, un punto al que hay que poder llegar, como la puerta), qué franjas no se
+  pueden tapar (`keepClear`, el camino) y el paso de la cuadrícula interna (`placeStep`).
+  Los obstáculos que van con un elemento llevan `owner` (las macetas de la casa).
+- Se guarda solo lo que se ha movido: tabla `layout`, una fila por zona `{ sceneId, items }`.
+- `applyLayout(zona, distribución)` da la zona «real» (parcelas, obstáculos y movibles en su
+  sitio). Con eso se calculan las rutas, lo que se toca y lo que se dibuja.
+- `validateLayout` comprueba límites, solapes, árboles y rocas, el camino y que se pueda llegar
+  andando a cada parcela y a la puerta. Solo se guarda una distribución válida, en una
+  transacción que guarda también la posición del personaje.
+- Las parcelas conservan su id: lo plantado no cambia al moverlas.
+- Para mover otras cosas (árboles, muebles, edificios) basta con añadirlas a `movables`; la
+  vista tiene que dibujarlas en la posición que diga la distribución.
+
+## Día y noche
+
+- Horario en `core/game/catalog/daylight.ts` (07:00 y 19:00, transiciones de 60 min centradas
+  en esas horas). `daylightAt(hora)` da 0 (noche) a 1 (día).
+- `useDaylight` no tiene bucle: recalcula al entrar, al volver a la app y con un único aviso
+  para el próximo cambio (cada minuto solo durante el amanecer y el anochecer).
+- El jardín cambia color e intensidad de sus dos luces y el color del fondo, y enciende las
+  ventanas (brillo del material) y un halo en la puerta. No se añaden luces (no hay que
+  recompilar materiales). No toca los cultivos ni nada más.
+
+## Acceso a las parcelas
+
+- `approachPoint` elige, entre los sitios libres frente a cualquiera de los lados de la parcela,
+  el que está más cerca andando del personaje (`walkCosts`, distancias por la cuadrícula), no
+  el más cercano al centro. Antes, con parcelas más largas que anchas, el lado del camino
+  quedaba más lejos del centro que el de atrás y el personaje rodeaba la parcela.
+
 ## Zonas (preparado para un mundo más grande)
 
 - El jardín es la primera zona (`sceneId: 'jardin'`). Cada zona es una ficha con su tamaño,
@@ -129,6 +166,7 @@ src/
 - Cultivo: su ficha (categoría, `growHours` y etapas) con `registerCrop` en `core/game/catalog/crops.ts` (aparece solo en el panel) y, si se quiere, su aspecto en `game/crops/CropPatch.tsx` y el icono de su cosecha en `shared/ItemIcon.tsx`; para que gaste semilla y dé cosecha, `seedItemId`, `harvestItemId` y `harvestQuantity`. Sin aspecto propio se ve un brote genérico.
 - Objeto: `registerItem` con su ficha (categoría y plural) y su icono en `shared/ItemIcon.tsx`.
 - Precio o tienda nuevos: `registerShop` y `setSellPrice` en `core/game/catalog/economy.ts`.
+- Producto que llegará (se ve bloqueado en la tienda): `registerUpcoming(tienda, { id, family, name })`. Al darle precio en la tienda pasa a poder comprarse.
 - «Mi mundo» carga el juego con `React.lazy(loadGameView)` en `ui/screens/WorldScreen.tsx`.
 - Cambiar el personaje: sustituir `public/models/personaje.glb` (o `CHARACTER_MODEL_URL`); el estado guardado no cambia.
 - Cambiar el aspecto del jardín: las piezas 3D están en `public/models/naturaleza.glb` (vegetación, Quaternius CC0) y `public/models/casa.glb` (casa y objetos, Blender). Cómo regenerarlas: `docs/RECURSOS-3D.md`. Las posiciones están en `core/game/catalog/garden.ts`; `GardenView` coloca cada pieza por su nombre con InstancedMesh.

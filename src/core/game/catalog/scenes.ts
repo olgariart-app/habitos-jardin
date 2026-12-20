@@ -6,7 +6,27 @@ export type RectShape = { kind: 'rect'; center: Vec2; w: number; d: number };
 export type CircleShape = { kind: 'circle'; center: Vec2; r: number };
 export type Shape = RectShape | CircleShape;
 
-export type Obstacle = Shape & { id: string };
+/** `owner`: id del elemento movible al que pertenece (se mueve con él, p. ej. las macetas de la casa). */
+export type Obstacle = Shape & { id: string; owner?: string };
+
+/**
+ * Elemento que el jugador puede cambiar de sitio en el modo de edición. Solo datos: su id,
+ * su huella en el suelo y su posición de siempre. La parte 3D lo dibuja donde diga la
+ * distribución guardada. `access`: punto (relativo al centro) al que hay que poder llegar
+ * andando, p. ej. la puerta de la casa. Las parcelas se mueven con el mismo id que tienen.
+ */
+export type MovableDef = {
+  id: string;
+  name: string;
+  kind: 'edificio' | 'parcela';
+  center: Vec2;
+  w: number;
+  d: number;
+  access?: Vec2;
+};
+
+/** Franja que tiene que quedar libre (un camino): ningún elemento movible puede taparla. */
+export type ClearStrip = { from: Vec2; to: Vec2; width: number };
 
 /**
  * Parcela de un escenario: su id (único en todo el juego, porque es la clave con la que se
@@ -30,6 +50,9 @@ export type SceneDef = {
   spawn: Vec2;
   obstacles: Obstacle[];
   plots: PlotSlot[];
+  movables?: MovableDef[]; // lo que se puede cambiar de sitio (modo de edición)
+  keepClear?: ClearStrip[]; // caminos que no se pueden tapar
+  placeStep?: number; // paso de la cuadrícula interna de colocación (metros)
 };
 
 /** Zona en la que empieza el juego (el jardín). Puede haber más zonas, cada una con su ficha. */

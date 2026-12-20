@@ -177,3 +177,97 @@ export function findPath(g: NavGrid, from: Vec2, to: Vec2): Vec2[] {
   }
   return out;
 }
+
+/**
+ * Distancia andando (en metros) desde `from` hasta cada casilla de la cuadrícula, rodeando
+ * obstáculos (Infinity = no se puede llegar). Sirve para elegir, entre varios sitios posibles,
+ * el que está más cerca de verdad y no solo en línea recta.
+ */
+export function walkCosts(g: NavGrid, from: Vec2): Float32Array {
+  const { n, blocked } = g;
+  const cost = new Float32Array(n * n).fill(Infinity);
+  const start = isWalkable(g, from) ? from : nearestWalkable(g, from);
+  if (!start) return cost;
+  const s = toCell(g, start.x) * n + toCell(g, start.z);
+  cost[s] = 0;
+  const done = new Uint8Array(n * n);
+  // Cola de prioridad sencilla (montículo binario) sobre índices de casilla.
+  const heap: number[] = [s];
+  const less = (a: number, b: number) => cost[heap[a]] < cost[heap[b]];
+  const swap = (a: number, b: number) => ([heap[a], heap[b]] = [heap[b], heap[a]]);
+  const push = (i: number) => {
+    heap.push(i);
+    for (let k = heap.length - 1; k > 0; ) {
+      const p = (k - 1) >> 1;
+      if (!less(k, p)) break;
+      swap(k, p);
+      k = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      for (let k = 0; ; ) {
+        const l = 2 * k + 1;
+        const r = l + 1;
+        let m = k;
+        if (l < heap.length && less(l, m)) m = l;
+        if (r < heap.length && less(r, m)) m = r;
+        if (m === k) break;
+        swap(k, m);
+        k = m;
+      }
+    }
+    return top;
+  };
+  while (heap.length) {
+    const cur = pop();
+    if (done[cur]) continue;
+    done[cur] = 1;
+    const cx = Math.floor(cur / n);
+    const cz = cur % n;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        if (!dx && !dz) continue;
+        const nx = cx + dx;
+        const nz = cz + dz;
+        if (nx < 0 || nz < 0 || nx >= n || nz >= n) continue;
+        const ni = nx * n + nz;
+        if (blocked[ni] || done[ni]) continue;
+        if (dx && dz && (blocked[nx * n + cz] || blocked[cx * n + nz])) continue;
+        const c = cost[cur] + (dx && dz ? Math.SQRT2 : 1) * g.cell;
+        if (c < cost[ni]) {
+          cost[ni] = c;
+          push(ni);
+        }
+      }
+    }
+  }
+  return cost;
+}
+
+/** Distancia andando hasta un punto, leída de un mapa de `walkCosts`. */
+export function costAt(g: NavGrid, costs: Float32Array, p: Vec2): number {
+  return costs[toCell(g, p.x) * g.n + toCell(g, p.z)];
+}
+
+/** Casillas libres cuyo centro está a `reach` metros o menos de un rectángulo (sus bordes). */
+export function walkableCellsNear(g: NavGrid, rect: { center: Vec2; w: number; d: number }, reach: number): Vec2[] {
+  const out: Vec2[] = [];
+  const x0 = toCell(g, rect.center.x - rect.w / 2 - reach);
+  const x1 = toCell(g, rect.center.x + rect.w / 2 + reach);
+  const z0 = toCell(g, rect.center.z - rect.d / 2 - reach);
+  const z1 = toCell(g, rect.center.z + rect.d / 2 + reach);
+  for (let ix = x0; ix <= x1; ix++) {
+    for (let iz = z0; iz <= z1; iz++) {
+      if (g.blocked[ix * g.n + iz]) continue;
+      const q = { x: center(g, ix), z: center(g, iz) };
+      const dx = Math.max(0, Math.abs(q.x - rect.center.x) - rect.w / 2);
+      const dz = Math.max(0, Math.abs(q.z - rect.center.z) - rect.d / 2);
+      if (Math.hypot(dx, dz) <= reach) out.push(q);
+    }
+  }
+  return out;
+}

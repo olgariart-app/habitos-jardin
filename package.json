@@ -1,6 +1,6 @@
 {
   "name": "habitos-jardin",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "App personal de hábitos con un pequeño jardín 3D (PWA)",
   "scripts": {
     "dev": "vite --host",

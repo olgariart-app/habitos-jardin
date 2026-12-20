@@ -68,8 +68,9 @@ describe('migración de la base de datos', () => {
 
     const fresh = createDB(name);
     await fresh.open();
-    expect(fresh.verno).toBe(3);
+    expect(fresh.verno).toBe(4);
     expect(await fresh.ledger.count()).toBe(0);
+    expect(await fresh.layout.count()).toBe(0);
     expect(await fresh.habits.toArray()).toEqual([{ id: 'h1', name: 'Leer', categoryId: null, archivedAt: null, order: 0 }]);
     expect(await fresh.logs.count()).toBe(1);
     expect(await fresh.settings.get('weekStartsOn')).toEqual({ key: 'weekStartsOn', value: 1 });
@@ -134,7 +135,7 @@ describe('copias de seguridad con hábitos y juego', () => {
     await setInventoryItem(db, { itemId: 'zanahoria', quantity: 4 });
     const fp = await currentFingerprint(db);
     const backup = await createBackup(db, '0.5.0');
-    expect(backup.schemaVersion).toBe(4);
+    expect(backup.schemaVersion).toBe(5);
     expect(backup.counts.world).toBe(1);
     expect(backup.counts.inventory).toBeGreaterThan(0);
 

@@ -1,7 +1,7 @@
 // Interacciones con el entorno: qué hay en el punto tocado y dónde debe ponerse el
 // personaje para usarlo. Lógica pura; la escena 3D solo traduce el toque a un punto.
 import type { SceneDef } from './catalog/scenes';
-import { nearestWalkable, type NavGrid } from './navigation';
+import { CHARACTER_RADIUS, costAt, nearestWalkable, walkableCellsNear, walkCosts, type NavGrid } from './navigation';
 import type { Vec2 } from './types';
 
 export type Interactable = { kind: 'plot'; id: string; center: Vec2; size: number; w: number; d: number };
@@ -21,7 +21,44 @@ export function interactableAt(list: Interactable[], p: Vec2, margin = TAP_MARGI
   return hits[0] ?? null;
 }
 
-/** Punto libre junto al elemento, el más cercano al personaje, para caminar hasta él. */
+/**
+ * Distancia máxima entre el borde del elemento y el sitio donde se pone el personaje para
+ * usarlo: su radio y un poco más (la casilla libre más próxima a cualquier lado del bancal).
+ */
+export const REACH = CHARACTER_RADIUS + 0.4;
+
+/** Sitios libres junto al elemento (por cualquiera de sus lados) desde los que se puede usar. */
+export function accessPoints(grid: NavGrid, target: Interactable): Vec2[] {
+  // Solo frente a un lado (no en las esquinas en diagonal): así el personaje queda mirando a
+  // la parcela y no a medias entre dos.
+  const side = 0.05;
+  return walkableCellsNear(grid, { center: target.center, w: target.w, d: target.d }, REACH).filter(
+    (q) => Math.abs(q.x - target.center.x) <= target.w / 2 + side || Math.abs(q.z - target.center.z) <= target.d / 2 + side,
+  );
+}
+
+/**
+ * Punto libre junto al elemento al que se llega antes andando desde donde está el personaje,
+ * por el lado que sea (también el del camino): nunca hace rodear la parcela sin necesidad.
+ * Entre sitios igual de lejos, el más centrado en el lado. Si no hay ninguno al alcance, el
+ * punto libre más cercano al elemento.
+ */
 export function approachPoint(grid: NavGrid, target: Interactable, from: Vec2): Vec2 | null {
+  const spots = accessPoints(grid, target);
+  if (spots.length) {
+    const costs = walkCosts(grid, from);
+    let best: Vec2 | null = null;
+    let bestScore = Infinity;
+    for (const q of spots) {
+      const c = costAt(grid, costs, q);
+      if (!Number.isFinite(c)) continue;
+      const score = c + 0.15 * Math.hypot(q.x - target.center.x, q.z - target.center.z);
+      if (score < bestScore) {
+        bestScore = score;
+        best = q;
+      }
+    }
+    if (best) return best;
+  }
   return nearestWalkable(grid, target.center, from);
 }

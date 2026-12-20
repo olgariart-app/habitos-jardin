@@ -235,7 +235,7 @@
   visibility: hidden;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(255, 252, 246, 0.9);
+  background: #fffcf6; /* opaco: no deja ver el jardín por detrás */
   border: 1px solid var(--line, #e8dfcf);
   box-shadow: 0 1px 4px rgba(47, 42, 34, 0.12);
   font-size: 11px;

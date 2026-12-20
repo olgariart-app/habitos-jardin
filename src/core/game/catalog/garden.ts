@@ -21,17 +21,7 @@ export const GARDEN_PLOTS = [
 // Piezas 3D del jardín. Cada una es un modelo reutilizable (public/models/naturaleza.glb y
 // casa.glb) que se coloca por su nombre: para añadir o quitar plantas, piedras u objetos en
 // el futuro basta con cambiar estas listas.
-export type PlantKind =
-  | 'arbol'
-  | 'arbol-b'
-  | 'pino'
-  | 'arbusto'
-  | 'arbusto-flor'
-  | 'flores-a'
-  | 'flores-b'
-  | 'helecho'
-  | 'planta'
-  | 'trebol';
+export type PlantKind = 'arbol' | 'arbol-b' | 'pino' | 'arbusto' | 'arbusto-flor' | 'flores-a' | 'flores-b' | 'helecho' | 'planta' | 'trebol';
 export type Plant = { kind: PlantKind; center: Vec2; scale: number; rot?: number };
 
 const P = (kind: PlantKind, x: number, z: number, scale = 1, rot = 0): Plant => ({ kind, center: { x, z }, scale, rot });
@@ -58,12 +48,12 @@ export const PLANTS: Plant[] = [
   P('flores-b', -5.0, 2.4, 1.5, 3.0),
   P('flores-a', 1.5, 5.8, 1.5, 4.2),
   P('flores-b', 4.7, -2.6, 1.5, 5.1),
-  P('helecho', 4.0, -5.1, 1.40, 0.5),
+  P('helecho', 4.0, -5.1, 1.4, 0.5),
   P('helecho', -5.1, 4.4, 1.26, 2.5),
-  P('planta', 2.0, -5.0, 1.40, 1.0),
-  P('planta', -6.2, 1.0, 1.40, 3.6),
-  P('trebol', 3.3, 0.6, 1.40, 0.0),
-  P('trebol', -2.3, 4.3, 1.40, 1.7),
+  P('planta', 2.0, -5.0, 1.4, 1.0),
+  P('planta', -6.2, 1.0, 1.4, 3.6),
+  P('trebol', 3.3, 0.6, 1.4, 0.0),
+  P('trebol', -2.3, 4.3, 1.4, 1.7),
 ];
 
 // Piedras y objetos.
@@ -137,16 +127,16 @@ const PLANT_RADIUS: Partial<Record<PlantKind, number>> = { arbol: 0.45, 'arbol-b
 const DECOR_RADIUS: Partial<Record<DecorKind, number>> = { roca: 0.38, 'roca-b': 0.26, farola: 0.15, maceta: 0.2 };
 // Macetas y matas que forman parte del modelo de la casa, delante de la fachada.
 const HOUSE_EXTRAS: Obstacle[] = [
-  { kind: 'circle', id: 'casa-maceta-1', center: { x: HOUSE.center.x - 0.72, z: HOUSE.center.z + HOUSE.d / 2 + 0.32 }, r: 0.2 },
-  { kind: 'circle', id: 'casa-maceta-2', center: { x: HOUSE.center.x + 0.72, z: HOUSE.center.z + HOUSE.d / 2 + 0.32 }, r: 0.2 },
-  { kind: 'circle', id: 'casa-mata-1', center: { x: HOUSE.center.x - 1.62, z: HOUSE.center.z + HOUSE.d / 2 + 0.25 }, r: 0.3 },
-  { kind: 'circle', id: 'casa-mata-2', center: { x: HOUSE.center.x + 1.7, z: HOUSE.center.z + HOUSE.d / 2 + 0.25 }, r: 0.25 },
+  { kind: 'circle', id: 'casa-maceta-1', owner: 'casa', center: { x: HOUSE.center.x - 0.72, z: HOUSE.center.z + HOUSE.d / 2 + 0.32 }, r: 0.2 },
+  { kind: 'circle', id: 'casa-maceta-2', owner: 'casa', center: { x: HOUSE.center.x + 0.72, z: HOUSE.center.z + HOUSE.d / 2 + 0.32 }, r: 0.2 },
+  { kind: 'circle', id: 'casa-mata-1', owner: 'casa', center: { x: HOUSE.center.x - 1.62, z: HOUSE.center.z + HOUSE.d / 2 + 0.25 }, r: 0.3 },
+  { kind: 'circle', id: 'casa-mata-2', owner: 'casa', center: { x: HOUSE.center.x + 1.7, z: HOUSE.center.z + HOUSE.d / 2 + 0.25 }, r: 0.25 },
 ];
 
 const OBSTACLES: Obstacle[] = [
-  { kind: 'rect', id: 'casa', center: HOUSE.center, w: HOUSE.w, d: HOUSE.d },
+  { kind: 'rect', id: 'casa', owner: 'casa', center: HOUSE.center, w: HOUSE.w, d: HOUSE.d },
   ...HOUSE_EXTRAS,
-  ...GARDEN_PLOTS.map((p): Obstacle => ({ kind: 'rect', id: p.id, center: p.center, w: PLOT_W, d: PLOT_D })),
+  ...GARDEN_PLOTS.map((p): Obstacle => ({ kind: 'rect', id: p.id, owner: p.id, center: p.center, w: PLOT_W, d: PLOT_D })),
   ...PLANTS.flatMap((p, i): Obstacle[] => {
     const r = PLANT_RADIUS[p.kind];
     return r ? [{ kind: 'circle', id: `planta-${i}`, center: p.center, r: r * p.scale }] : [];
@@ -166,4 +156,14 @@ export const GARDEN_SCENE: SceneDef = {
   spawn: { x: -2.2, z: 0.6 },
   obstacles: OBSTACLES,
   plots: GARDEN_PLOTS,
+  // Modo de edición: la casa (con sus macetas) y las tres parcelas se pueden mover.
+  movables: [
+    // La huella incluye las macetas y matas de la fachada; la puerta tiene que quedar accesible.
+    { id: 'casa', name: 'La casa', kind: 'edificio', center: HOUSE.center, w: HOUSE.w + 0.6, d: HOUSE.d + 0.8, access: { x: 0, z: HOUSE.d / 2 + 0.65 } },
+    ...GARDEN_PLOTS.map((p) => ({ id: p.id, name: p.name, kind: 'parcela' as const, center: p.center, w: PLOT_W, d: PLOT_D })),
+  ],
+  // El camino no se puede tapar. El primer tramo empieza a un paso de la puerta (la casa
+  // en su sitio de siempre está justo al final del camino).
+  keepClear: PATH_SEGMENTS.map((s, i) => ({ from: i === 0 ? { x: s.from.x, z: s.from.z + 0.7 } : s.from, to: s.to, width: 0.9 })),
+  placeStep: 0.25,
 };

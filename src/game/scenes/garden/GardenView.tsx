@@ -8,8 +8,11 @@
 // parcelas son superficies simples dibujadas aquí con los materiales de casa.glb.
 import { memo, useEffect, useMemo } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import { CircleGeometry, Color, MeshStandardMaterial, PlaneGeometry, type Material, type Object3D } from 'three';
-import { DECOR, DETAILS, GARDEN_PLOTS, GARDEN_SIZE, HOUSE, PATH_SEGMENTS, PLANTS, PLOT_D, PLOT_W } from '../../../core/game/catalog/garden';
+import { AdditiveBlending, CircleGeometry, Color, MeshStandardMaterial, PlaneGeometry, type Material, type Mesh, type Object3D } from 'three';
+import { DECOR, DETAILS, GARDEN_SIZE, HOUSE, PATH_SEGMENTS, PLANTS, PLOT_D, PLOT_W } from '../../../core/game/catalog/garden';
+import type { MovableDef, SceneDef } from '../../../core/game/catalog/scenes';
+import { movablesOf } from '../../../core/game/layout';
+import { useDaylight } from '../../engine/useDaylight';
 import { isGesturing } from '../../camera/gestures';
 import { getCrop } from '../../../core/game/catalog/crops';
 import { plotGrowth } from '../../../core/game/crops';
@@ -27,14 +30,36 @@ const GRASS_TILE = 2.6;
 const PATH_TILE = 1.6;
 const PATH_WIDTH = 1.1;
 
-function Lights() {
+// Colores del día y de la noche. La noche es azulada pero deja ver bien caminos y parcelas.
+const SKY = {
+  background: [new Color('#f3ece0'), new Color('#1f2a42')],
+  hemiSky: [new Color('#fff3dc'), new Color('#8a9fd6')],
+  hemiGround: [new Color('#7d8f62'), new Color('#2f3a52')],
+  sun: [new Color('#ffe2b8'), new Color('#b4c6ff')],
+};
+const mix = ([day, night]: Color[], k: number) => night.clone().lerp(day, k);
+
+/**
+ * Luz del jardín según la hora (k: 0 = noche, 1 = día). Siempre las mismas dos luces (cambiar
+ * cuántas hay obligaría a recompilar todos los materiales): solo cambian su color e
+ * intensidad, y el color del fondo. Cada cambio pide un único dibujo.
+ */
+function Lights({ k }: { k: number }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    gl.setClearColor(mix(SKY.background, k));
+    scene.userData.daylight = k;
+    invalidate();
+  }, [gl, scene, k, invalidate]);
   return (
     <>
-      <hemisphereLight args={['#fff3dc', '#7d8f62', 1.0]} />
+      <hemisphereLight args={[mix(SKY.hemiSky, k), mix(SKY.hemiGround, k), 0.75 + 0.25 * k]} />
       <directionalLight
         position={[6, 12, 4]}
-        intensity={1.5}
-        color="#ffe2b8"
+        intensity={0.5 + 1.0 * k}
+        color={mix(SKY.sun, k)}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-10}
@@ -44,6 +69,40 @@ function Lights() {
         shadow-bias={-0.0005}
       />
     </>
+  );
+}
+
+/**
+ * Ventanas y farolillo de la casa encendidos de noche (brillo propio de sus materiales, sin
+ * luces nuevas) y un halo cálido en el suelo delante de la puerta.
+ */
+function HouseLights({ lib, k }: { lib: Object3D | null; k: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const night = 1 - k;
+    lib?.traverse((o) => {
+      const m = (o as Mesh).material as MeshStandardMaterial | MeshStandardMaterial[] | undefined;
+      for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
+        if (mat.name !== 'cristal' && mat.name !== 'luz') continue;
+        if (!mat.userData.dayEmissive) mat.userData.dayEmissive = { color: mat.emissive.clone(), intensity: mat.emissiveIntensity };
+        const day = mat.userData.dayEmissive as { color: Color; intensity: number };
+        mat.emissive.copy(day.color).lerp(WINDOW_GLOW, night);
+        mat.emissiveIntensity = day.intensity + (mat.name === 'cristal' ? 1.4 : 1.0) * night;
+      }
+    });
+    invalidate();
+  }, [lib, k, invalidate]);
+  return null;
+}
+const WINDOW_GLOW = new Color('#ffc66e');
+
+function DoorGlow({ at, k }: { at: { x: number; z: number }; k: number }) {
+  if (k >= 0.99) return null;
+  return (
+    <mesh position={[at.x, 0.03, at.z]} rotation-x={-Math.PI / 2} name="luz-puerta">
+      <circleGeometry args={[1.1, 32]} />
+      <meshBasicMaterial color="#ffb85c" transparent opacity={0.28 * (1 - k)} blending={AdditiveBlending} depthWrite={false} />
+    </mesh>
   );
 }
 
@@ -115,33 +174,37 @@ const Ground = memo(function Ground({ grass, path, island }: { grass: Material |
   );
 });
 
-// Colocación de cada pieza, calculada una vez a partir de los datos.
-const NATURE_PLACEMENTS = groupBy([
+// Colocación de cada pieza. Árboles, arbustos y rocas no se mueven nunca; las plantitas, la
+// hierba y los guijarros se quitan si queda encima una parcela o la casa (modo de edición).
+const SMALL = new Set(['flores-a', 'flores-b', 'helecho', 'planta', 'trebol', 'hierba', 'hierba-alta', 'guijarro-1', 'guijarro-2', 'guijarro-3']);
+const NATURE_ITEMS = [
   ...PLANTS.map((p) => ({
-    piece: p.kind,
+    piece: p.kind as string,
     at: { x: p.center.x, z: p.center.z, rot: p.rot, scale: p.scale },
   })),
   ...DECOR.filter((d) => d.kind === 'roca' || d.kind === 'roca-b').map((d) => ({
-    piece: d.kind,
+    piece: d.kind as string,
     at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale },
   })),
   ...DETAILS.map((d) => ({
-    piece: d.kind,
+    piece: d.kind as string,
     at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale },
   })),
-]);
+];
+const BIG_PLACEMENTS = groupBy(NATURE_ITEMS.filter((i) => !SMALL.has(i.piece)));
+const under = (m: MovableDef, p: { x: number; z: number }) => Math.abs(p.x - m.center.x) < m.w / 2 + 0.15 && Math.abs(p.z - m.center.z) < m.d / 2 + 0.15;
+function smallPlacements(movables: MovableDef[]) {
+  return groupBy(NATURE_ITEMS.filter((i) => SMALL.has(i.piece) && !movables.some((m) => under(m, i.at))));
+}
 
-const HOUSE_PLACEMENTS = groupBy([
-  { piece: 'casa', at: { x: HOUSE.center.x, z: HOUSE.center.z } },
-  ...GARDEN_PLOTS.map((p) => ({
-    piece: 'bancal',
-    at: { x: p.center.x, z: p.center.z },
-  })),
-  ...DECOR.filter((d) => d.kind === 'farola' || d.kind === 'maceta').map((d) => ({
+const OTHER_HOUSE_PIECES = groupBy(
+  DECOR.filter((d) => d.kind === 'farola' || d.kind === 'maceta').map((d) => ({
     piece: d.kind,
     at: { x: d.center.x, z: d.center.z, rot: d.rot, scale: d.scale },
   })),
-]);
+);
+// Una pieza en el origen de su grupo (la casa o un bancal se colocan moviendo el grupo).
+const AT_ORIGIN = [{ x: 0, z: 0 }];
 
 // Piezas pequeñas que no proyectan sombra (se ahorra trabajo en el móvil).
 const NO_SHADOW = new Set(['hierba', 'hierba-alta', 'guijarro-1', 'guijarro-2', 'guijarro-3', 'trebol', 'planta']);
@@ -164,12 +227,16 @@ const FURROW_TOP = 0.19;
 const MARKER_AT = { x: 0.48, z: -0.78 };
 
 function Plots({
+  slots,
+  lib,
   highlight,
   onTap,
   soil,
   plots,
   now,
 }: {
+  slots: SceneDef['plots'];
+  lib: Object3D | null;
   highlight: string | null;
   onTap: SceneViewProps['onTap'];
   soil: Material | null;
@@ -209,10 +276,11 @@ function Plots({
   );
   return (
     <group name="parcelas">
-      {GARDEN_PLOTS.map((p) => {
+      {slots.map((p) => {
         const on = highlight === p.id;
         return (
           <group key={p.id} position={[p.center.x, 0, p.center.z]} name={p.id}>
+            {lib && <Pieces lib={lib} name="bancal" items={AT_ORIGIN} />}
             <mesh position={[0, 0.08, 0]} receiveShadow material={on ? mats.on : mats.off}>
               <boxGeometry args={[w, 0.16, d]} />
             </mesh>
@@ -260,32 +328,44 @@ function Plots({
   );
 }
 
-export default function GardenView({ onTap, highlight, plots, now }: SceneViewProps) {
+export default function GardenView({ scene, placed, onTap, highlight, plots, now }: SceneViewProps) {
   const nature = useModel(NATURE_MODEL_URL);
   const house = useModel(HOUSE_MODEL_URL);
   const invalidate = useThree((s) => s.invalidate);
+  const k = useDaylight();
   useEffect(() => {
     if (nature || house) invalidate();
   }, [nature, house, invalidate]);
   const grass = useMemo(() => sampleMaterial(house, 'muestra-cesped'), [house]);
   const forest = useMemo(forestPreview, []);
   const path = useMemo(() => sampleMaterial(house, 'muestra-camino'), [house]);
+  // La casa, donde diga la distribución (en el modo de edición, la del borrador).
+  const home = movablesOf(scene).find((m) => m.id === 'casa')?.center ?? HOUSE.center;
+  // Las plantitas se quitan según la distribución guardada (no en cada paso de un arrastre).
+  const placedKey = JSON.stringify(movablesOf(placed).map((m) => m.center));
+  const small = useMemo(() => smallPlacements(movablesOf(placed)), [placedKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <Lights />
+      <Lights k={k} />
       <Ground grass={grass} path={path} island={!forest} />
       {forest && <Forest lib={nature} grass={grass} />}
       {nature && (
         <group name="naturaleza">
-          <Library lib={nature} placements={NATURE_PLACEMENTS} />
+          <Library lib={nature} placements={BIG_PLACEMENTS} />
+          <Library key={placedKey} lib={nature} placements={small} />
         </group>
       )}
       {house && (
         <group name="casa-y-objetos">
-          <Library lib={house} placements={HOUSE_PLACEMENTS} />
+          <group position={[home.x, 0, home.z]} name="casa-pos">
+            <Pieces lib={house} name="casa" items={AT_ORIGIN} />
+          </group>
+          <Library lib={house} placements={OTHER_HOUSE_PIECES} />
         </group>
       )}
-      <Plots highlight={highlight} onTap={onTap} soil={path} plots={plots} now={now} />
+      <HouseLights lib={house} k={k} />
+      <DoorGlow at={{ x: home.x, z: home.z + HOUSE.d / 2 + 0.75 }} k={k} />
+      <Plots slots={scene.plots} lib={house} highlight={highlight} onTap={onTap} soil={path} plots={plots} now={now} />
     </>
   );
 }

@@ -17,4 +17,18 @@ export function endGesture(graceMs = 250): void {
 
 export function resetGestures(): void {
   gestureUntil = 0;
+  draggingItem = false;
+}
+
+// Arrastre de un elemento en el modo de edición: mientras dura, un dedo no mueve la cámara.
+let draggingItem = false;
+
+export function setItemDrag(on: boolean): void {
+  draggingItem = on;
+  if (on) startGesture();
+  else endGesture();
+}
+
+export function isItemDragging(): boolean {
+  return draggingItem;
 }

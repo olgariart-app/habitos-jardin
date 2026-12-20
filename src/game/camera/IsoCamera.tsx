@@ -8,7 +8,7 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CAMERA, baseZoomFor, clampView } from '../../core/game/camera';
 import type { CameraView } from '../../core/game/types';
-import { endGesture, resetGestures, startGesture } from './gestures';
+import { endGesture, isItemDragging, resetGestures, startGesture } from './gestures';
 
 const VIEW_DIR = new THREE.Vector3(CAMERA.offset.x, CAMERA.offset.y, CAMERA.offset.z);
 const DRAG_THRESHOLD = 8;
@@ -89,6 +89,12 @@ export function IsoCamera({ initial, onViewChange }: { initial?: CameraView; onV
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 1 && drag && drag.id === e.pointerId) {
+        // Si el dedo está arrastrando la casa o una parcela (modo de edición), la vista no se mueve.
+        if (isItemDragging()) {
+          drag.x = e.clientX;
+          drag.y = e.clientY;
+          return;
+        }
         if (!drag.active && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > DRAG_THRESHOLD) {
           drag.active = true;
           startGesture();

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Walker } from '../../core/game/movement';
 import type { Interactable } from '../../core/game/interactions';
+import type { Layout } from '../../core/game/layout';
 import type { Plot, Vec2, WorldState } from '../../core/game/types';
 
 export type GameRuntime = {
@@ -12,10 +13,15 @@ export type GameRuntime = {
   pending: Interactable | null; // elemento al que se dirige el personaje
   active: Interactable | null; // elemento junto al que ha llegado (su panel está abierto)
   plots: Record<string, Plot>; // estado de las parcelas del escenario (lo guardado)
+  layout: Layout; // distribución guardada de la zona (dónde están la casa y las parcelas)
+  edit: EditState | null; // modo de edición del jardín (null = jugando)
   contextLost: number;
 };
 
-const initial: GameRuntime = { world: null, walker: null, marker: null, pending: null, active: null, plots: {}, contextLost: 0 };
+/** Modo de edición: distribución en borrador (aún sin guardar) y elemento elegido. */
+export type EditState = { draft: Layout; selected: string | null; dragging: boolean };
+
+const initial: GameRuntime = { world: null, walker: null, marker: null, pending: null, active: null, plots: {}, layout: {}, edit: null, contextLost: 0 };
 let state = initial;
 const listeners = new Set<() => void>();
 

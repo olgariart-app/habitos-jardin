@@ -2,11 +2,13 @@
 // carga de forma diferida escenario a escenario.
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import { GARDEN_SCENE } from '../../core/game/catalog/garden';
-import { registerScene } from '../../core/game/catalog/scenes';
+import { registerScene, type SceneDef } from '../../core/game/catalog/scenes';
 import type { Plot, Vec2 } from '../../core/game/types';
 
 export type SceneViewProps = {
   sceneId: string;
+  scene: SceneDef; // la zona con la distribución que se está viendo (en edición, el borrador)
+  placed: SceneDef; // la zona con la distribución guardada
   onTap: (p: Vec2) => void; // toque sobre algo del escenario (p. ej. una parcela)
   highlight: string | null; // elemento resaltado (al que ha llegado el personaje)
   plots: Record<string, Plot>; // estado guardado de las parcelas (qué tienen plantado)

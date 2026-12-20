@@ -208,6 +208,21 @@ Sin recolección, inventario, riego, abono, penalizaciones ni más cultivos.
 | Copias de seguridad estructura 4 (incluyen el registro); las antiguas se siguen importando | Probada | Tests de importación de estructuras 2, 3 y 4 y de fallo a mitad |
 | Todo en el iPhone de Olga | Pendiente de validar | Comprar, plantar, madurar, recoger, inventario, vender, cerrar y abrir, modo avión |
 
+## Ampliación del jardín (20 de diciembre, versión 0.11.0)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Precios rentables: semilla de zanahoria 4 y de fresa 5; venta 7 y 9 | Probada | Cada semilla da 3 unidades: 17 de beneficio en 3 h (zanahoria) y 22 en 4 h (fresa) |
+| Regalo de bienvenida: 20 monedas, 3 semillas de zanahoria y 2 de fresa | Probada | Solo para partidas nuevas: quien ya lo recibió no lo vuelve a recibir |
+| Inventario con selector Todo / Semillas / Cultivos y productos / Otros objetos | Probada | «Todo» los muestra juntos, con las casillas libres detrás |
+| Tienda a pantalla completa con catálogo por familias | Probada | Solo se compran las dos semillas; 8 entradas «Próximamente» con candado (una por familia) |
+| Ciclo de día y noche (07:00–19:00 de día, transiciones de 1 h) | Probada | Sin bucles: se recalcula al entrar, al volver a la app y en el momento del próximo cambio |
+| Modo de edición: mover la casa y las tres parcelas | Probada | Cuadrícula interna de 25 cm; no deja guardar solapes, fuera del jardín, sobre el camino o si algo queda sin paso |
+| Acceso a las parcelas desde el camino | Probada | El personaje va al lado de la parcela al que llega antes andando |
+| Contador de crecimiento opaco | Probada | Solo cambia el fondo |
+| Copias de seguridad estructura 5 (incluyen la distribución del jardín) | Probada | Las copias 2, 3 y 4 se siguen importando sin borrar lo nuevo |
+| Todo en el iPhone de Olga | Pendiente de validar | Arrastrar con el dedo, día/noche real, tienda y filtro |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |
