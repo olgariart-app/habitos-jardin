@@ -6,7 +6,8 @@ import { emptyPlot, growthOf, nextChangeOf, plant, plotGrowth } from '../src/cor
 import { validateBackup } from '../src/core/backup/format';
 import { createDB, type AppDB } from '../src/data/db';
 import { createBackup, importBackup } from '../src/data/backupService';
-import { listPlots, plantCrop } from '../src/data/game/gameRepo';
+import { listPlots } from '../src/data/game/gameRepo';
+import { plantCrop } from './plantHelper';
 
 const H = 3600_000;
 const t0 = new Date('2026-12-20T10:00:00.000Z');

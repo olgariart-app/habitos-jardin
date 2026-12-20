@@ -23,9 +23,10 @@ export type CropDef = {
   growHours: number;
   /** Etapas ordenadas. La última dura hasta el 100 %; a partir de ahí, maduro para siempre. */
   stages: CropStage[];
-  // Para fases futuras (semillas, cosecha e inventario). Todavía no se usan.
-  seedItemId?: string; // objeto que se gastará al plantar
-  harvestItemId?: string; // objeto que se recogerá
+  /** Semilla que se gasta al plantar (sin semilla, plantar es gratis). */
+  seedItemId?: string;
+  /** Lo que se recoge al madurar y cuántas unidades da una parcela. */
+  harvestItemId?: string;
   harvestQuantity?: number;
 };
 
@@ -80,8 +81,26 @@ export const BASIC_STAGES: CropStage[] = [
   { id: 'maduro', name: 'Madurando', from: 0.8 },
 ];
 
-export const CARROT: CropDef = { id: 'zanahoria', name: 'Zanahoria', categoryId: BASIC_SEEDS.id, growHours: 3, stages: BASIC_STAGES };
-export const STRAWBERRY: CropDef = { id: 'fresa', name: 'Fresa', categoryId: BASIC_SEEDS.id, growHours: 4, stages: BASIC_STAGES };
+export const CARROT: CropDef = {
+  id: 'zanahoria',
+  name: 'Zanahoria',
+  categoryId: BASIC_SEEDS.id,
+  growHours: 3,
+  stages: BASIC_STAGES,
+  seedItemId: 'semilla-zanahoria',
+  harvestItemId: 'zanahoria',
+  harvestQuantity: 3,
+};
+export const STRAWBERRY: CropDef = {
+  id: 'fresa',
+  name: 'Fresa',
+  categoryId: BASIC_SEEDS.id,
+  growHours: 4,
+  stages: BASIC_STAGES,
+  seedItemId: 'semilla-fresa',
+  harvestItemId: 'fresa',
+  harvestQuantity: 3,
+};
 
 registerCrop(CARROT);
 registerCrop(STRAWBERRY);

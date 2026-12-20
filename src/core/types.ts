@@ -54,8 +54,8 @@ export type HabitLog = {
 };
 
 // Los tipos del juego viven en su propio sistema (core/game); aquí solo se reúnen para la copia.
-import type { InventoryItem, Plot, ProgressEntry, WorldState } from './game/types';
-export type { InventoryItem, Plot, ProgressEntry, WorldState };
+import type { InventoryItem, LedgerEntry, Plot, ProgressEntry, WorldState } from './game/types';
+export type { InventoryItem, LedgerEntry, Plot, ProgressEntry, WorldState };
 
 export type Setting = {
   key: string;
@@ -75,6 +75,7 @@ export type AppData = {
   inventory: InventoryItem[];
   world: WorldState[];
   progress: ProgressEntry[];
+  ledger: LedgerEntry[]; // registro de operaciones económicas (desde la estructura 4)
 };
 
 export type TableName = keyof AppData;
@@ -89,24 +90,30 @@ export const TABLE_KEYS: Record<TableName, string> = {
   settings: 'key',
   world: 'id',
   progress: 'key',
+  ledger: 'id',
 };
 
 export const TABLE_NAMES = Object.keys(TABLE_KEYS) as TableName[];
 
 export function emptyData(): AppData {
-  return { categories: [], habits: [], logs: [], plots: [], inventory: [], settings: [], world: [], progress: [] };
+  return { categories: [], habits: [], logs: [], plots: [], inventory: [], settings: [], world: [], progress: [], ledger: [] };
 }
 
 /** Tablas de cada sistema. Los ajustes son de la app y van con los hábitos. */
 export const HABIT_TABLES: TableName[] = ['categories', 'habits', 'logs', 'settings'];
-export const GAME_TABLES: TableName[] = ['plots', 'inventory', 'world', 'progress'];
+export const GAME_TABLES: TableName[] = ['plots', 'inventory', 'world', 'progress', 'ledger'];
 
 /** Tablas que tenía la estructura de datos hasta la versión 2 (antes de separar el juego). */
 export const LEGACY_TABLES: TableName[] = ['categories', 'habits', 'logs', 'plots', 'inventory', 'settings'];
 
+/** Tablas de la estructura 3 (juego sin registro de operaciones). */
+export const SCHEMA3_TABLES: TableName[] = ['categories', 'habits', 'logs', 'plots', 'inventory', 'settings', 'world', 'progress'];
+
 /** Tablas que existen en una copia según la versión de su estructura de datos. */
 export function tablesInSchema(schemaVersion: number): TableName[] {
-  return schemaVersion < 3 ? LEGACY_TABLES : TABLE_NAMES;
+  if (schemaVersion < 3) return LEGACY_TABLES;
+  if (schemaVersion === 3) return SCHEMA3_TABLES;
+  return TABLE_NAMES;
 }
 
 /**
@@ -115,5 +122,8 @@ export function tablesInSchema(schemaVersion: number): TableName[] {
  * el juego se queda como está.
  */
 export function tablesOwnedBySchema(schemaVersion: number): TableName[] {
-  return schemaVersion < 3 ? HABIT_TABLES : TABLE_NAMES;
+  if (schemaVersion < 3) return HABIT_TABLES;
+  // Una copia de la estructura 3 no tenía registro de operaciones: no lo borra.
+  if (schemaVersion === 3) return SCHEMA3_TABLES;
+  return TABLE_NAMES;
 }

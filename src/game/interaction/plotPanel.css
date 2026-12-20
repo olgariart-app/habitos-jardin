@@ -251,3 +251,59 @@
   border-color: #ecd28a;
   color: #7a5a14;
 }
+
+.plot-crop span {
+  display: grid;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.plot-crop small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted, #7d7365);
+}
+
+.plot-link {
+  margin-top: 6px;
+  padding: 6px 0 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sage, #7f9a6e);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.plot-harvest {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 46px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--sage, #7f9a6e);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.plot-harvest:disabled {
+  opacity: 0.6;
+}
+
+.plot-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.plot-note.is-ok {
+  color: #5d7a4d;
+}
+
+.plot-note.is-error {
+  color: var(--terracotta, #b5684a);
+}

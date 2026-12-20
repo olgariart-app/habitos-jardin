@@ -43,6 +43,26 @@ export type InventoryItem = {
   quantity: number;
 };
 
+/** Cambio de unidades de un objeto (positivo: entra; negativo: sale). */
+export type ItemDelta = { itemId: string; quantity: number };
+
+export type LedgerKind = 'regalo' | 'compra' | 'venta' | 'plantar' | 'recoger';
+
+/**
+ * Registro interno de una operación (para pruebas y depuración): qué pasó, cuántas monedas
+ * entraron o salieron, qué objetos cambiaron y el saldo final. Las parcelas no guardan fecha
+ * de recolección; esta hora es solo la del historial.
+ */
+export type LedgerEntry = {
+  id: string; // `${at}#${n}`: único y ordenado por hora
+  at: ISODateTime;
+  kind: LedgerKind;
+  coins: number;
+  items: ItemDelta[];
+  balance: number;
+  plotId?: string;
+};
+
 /** Progresión futura (desbloqueos, estadísticas del juego…): clave y valor libres. */
 export type ProgressEntry = {
   key: string;

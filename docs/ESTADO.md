@@ -193,10 +193,25 @@ Sin recolección, inventario, riego, abono, penalizaciones ni más cultivos.
 | Contador encima de cada parcela plantada, sin tocarla («2 h 35 min», «45 min 12 s», «¡Lista!») | Probada | HTML encima del jardín: no lo redibuja cada segundo |
 | Lista para recoger: sin «Quitar cultivo» ni nada que parezca un botón | Probada | La recolección llegará en la siguiente fase |
 
+## Ciclo económico: monedas, inventario, tienda, recoger y vender (20 de diciembre, versión 0.10.0)
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Monedas (una sola moneda), visibles arriba en «Mi mundo» | Probada | Se guardan en `progress` («monedas») |
+| Regalo de bienvenida: 50 monedas, 3 semillas de zanahoria y 2 de fresa | Probada | Una sola vez por partida, de una vez o nada; no vuelve al importar ni restaurar una copia |
+| Inventario de 20 casillas, una por tipo de objeto, por categorías | Probada | Semillas · Cultivos y productos · Otros objetos; casillas usadas y libres |
+| Tienda de semillas (zanahoria 10, fresa 15) con cantidad, total y saldo | Probada | Rechaza sin monedas o sin espacio, con mensaje claro |
+| Plantar gasta una semilla | Probada | Sin semillas no deja; cancelar o un fallo no gasta nada |
+| Recoger: 3 unidades por parcela madura, la parcela queda vacía | Probada | Inventario lleno: el cultivo se queda; doble toque no duplica; no se guarda fecha de cosecha |
+| Vender zanahorias (6) y fresas (9): cantidad elegida o todo, con confirmación | Probada | Cancelar no cambia nada |
+| Registro interno de operaciones (tabla `ledger`, últimas 500) | Probada | No se muestra en pantalla |
+| Copias de seguridad estructura 4 (incluyen el registro); las antiguas se siguen importando | Probada | Tests de importación de estructuras 2, 3 y 4 y de fallo a mitad |
+| Todo en el iPhone de Olga | Pendiente de validar | Comprar, plantar, madurar, recoger, inventario, vender, cerrar y abrir, modo avión |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |
 | --- | --- |
 | Jardín 3D, cámara, personaje, tap-to-move | Hecho en la fase 4, pendiente de validar en el iPhone |
-| Cultivos de zanahoria y fresa | Plantar (0.8.0) y crecer (0.9.0) hechos; recolección pendiente |
-| Inventario | Pendiente |
+| Cultivos de zanahoria y fresa | Plantar (0.8.0), crecer (0.9.0) y recoger (0.10.0) hechos |
+| Inventario, monedas, tienda y venta | Hechos en la 0.10.0, pendiente de validar en el iPhone |

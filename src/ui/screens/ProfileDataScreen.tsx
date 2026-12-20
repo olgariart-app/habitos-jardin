@@ -27,6 +27,9 @@ const TABLE_LABELS: Record<string, string> = {
   plots: 'Parcelas',
   inventory: 'Inventario',
   settings: 'Ajustes',
+  world: 'Mundo',
+  progress: 'Progreso del juego',
+  ledger: 'Registro de monedas',
 };
 
 const REASON_LABELS: Record<Snapshot['reason'], string> = {
@@ -140,15 +143,13 @@ export function ProfileDataScreen() {
       <section className="card" id="copias">
         <h2>Copias de seguridad</h2>
         <p className="muted">
-          Los cambios se guardan solos en este iPhone. La copia es un archivo que guardas fuera (por ejemplo en Google
-          Drive) para recuperar tus datos si se pierden.
+          Los cambios se guardan solos en este iPhone. La copia es un archivo que guardas fuera (por ejemplo en Google Drive) para recuperar tus datos si se
+          pierden.
         </p>
         <div className="kv">
           <span>Última copia</span>
           <strong className={s.backupDue ? 'warn' : ''}>
-            {s.lastExportAt
-              ? `${fmtDateTime(s.lastExportAt)} · ${daysAgo === 0 ? 'hoy' : `hace ${daysAgo} ${daysAgo === 1 ? 'día' : 'días'}`}`
-              : 'Ninguna'}
+            {s.lastExportAt ? `${fmtDateTime(s.lastExportAt)} · ${daysAgo === 0 ? 'hoy' : `hace ${daysAgo} ${daysAgo === 1 ? 'día' : 'días'}`}` : 'Ninguna'}
           </strong>
         </div>
         <div className="kv">
@@ -166,10 +167,7 @@ export function ProfileDataScreen() {
         </div>
         <label className="field inline">
           <span>Recordarme hacer una copia cada</span>
-          <select
-            value={s.settings.backupReminderDays}
-            onChange={(e) => void setSetting(db, 'backupReminderDays', Number(e.target.value))}
-          >
+          <select value={s.settings.backupReminderDays} onChange={(e) => void setSetting(db, 'backupReminderDays', Number(e.target.value))}>
             {REMINDER_OPTIONS.map((d) => (
               <option key={d} value={d}>
                 {d} días
@@ -186,8 +184,8 @@ export function ProfileDataScreen() {
             Pulsa <strong>Exportar copia</strong>. Se abre el menú de compartir del iPhone.
           </li>
           <li>
-            Elige <strong>Drive</strong> (si no aparece, desliza la fila de apps y pulsa «Más»). También sirve «Guardar en
-            Archivos» y elegir la carpeta de Google Drive.
+            Elige <strong>Drive</strong> (si no aparece, desliza la fila de apps y pulsa «Más»). También sirve «Guardar en Archivos» y elegir la carpeta de
+            Google Drive.
           </li>
           <li>Elige una carpeta, por ejemplo «Copias hábitos», y pulsa Subir o Guardar.</li>
         </ol>
@@ -197,21 +195,18 @@ export function ProfileDataScreen() {
             Pulsa <strong>Importar copia</strong>. Se abre la app Archivos.
           </li>
           <li>
-            En «Explorar», entra en <strong>Drive</strong> y busca el archivo <span className="mono">habitos-jardin-copia-…json</span>{' '}
-            más reciente.
+            En «Explorar», entra en <strong>Drive</strong> y busca el archivo <span className="mono">habitos-jardin-copia-…json</span> más reciente.
           </li>
           <li>Revisa el resumen que muestra la app y confirma. La huella debe coincidir con la del archivo.</li>
         </ol>
-        <p className="muted small">
-          Si Drive no aparece en Archivos, abre la app de Google Drive una vez y actívalo en Archivos → Explorar → ⋯ → Editar.
-        </p>
+        <p className="muted small">Si Drive no aparece en Archivos, abre la app de Google Drive una vez y actívalo en Archivos → Explorar → ⋯ → Editar.</p>
       </section>
 
       <section className="card">
         <h2>Puntos de restauración</h2>
         <p className="muted">
-          Copias internas automáticas: una al día (se guardan 7) y otra antes de importar, restaurar o borrar. Sirven para
-          deshacer errores, pero están en este mismo iPhone: no sustituyen a la copia exportada.
+          Copias internas automáticas: una al día (se guardan 7) y otra antes de importar, restaurar o borrar. Sirven para deshacer errores, pero están en este
+          mismo iPhone: no sustituyen a la copia exportada.
         </p>
         {snapshots.length === 0 && <p className="muted small">Todavía no hay ninguno.</p>}
         <ul className="snapshots">
@@ -234,8 +229,8 @@ export function ProfileDataScreen() {
       <section className="card">
         <h2>Ensayo con datos de prueba</h2>
         <p className="muted">
-          Para probar la copia antes de usar datos reales: carga datos de prueba, expórtalos, bórralo todo e importa el
-          archivo. La huella debe volver a ser la misma.
+          Para probar la copia antes de usar datos reales: carga datos de prueba, expórtalos, bórralo todo e importa el archivo. La huella debe volver a ser la
+          misma.
         </p>
         <div className="row-actions">
           <button className="btn secondary" disabled={busy} onClick={() => setModal({ kind: 'confirm-test-data' })}>
@@ -301,8 +296,7 @@ export function ProfileDataScreen() {
         >
           <p className="small muted">{modal.fileName}</p>
           <p>
-            Copia del <strong>{modal.summary.exportedAt ? fmtDateTime(modal.summary.exportedAt) : '¿?'}</strong>. El
-            archivo está completo y sin daños.
+            Copia del <strong>{modal.summary.exportedAt ? fmtDateTime(modal.summary.exportedAt) : '¿?'}</strong>. El archivo está completo y sin daños.
           </p>
           <Counts counts={modal.summary.counts} />
           {modal.summary.firstLogDate && (
@@ -313,10 +307,7 @@ export function ProfileDataScreen() {
           <p className="small">
             Huella del archivo: <span className="mono">{modal.summary.fingerprint}</span>
           </p>
-          <p className="small warn">
-            Tus datos actuales se sustituirán por los de la copia. Antes se guardará un punto de restauración para poder
-            deshacerlo.
-          </p>
+          <p className="small warn">Tus datos actuales se sustituirán por los de la copia. Antes se guardará un punto de restauración para poder deshacerlo.</p>
         </Dialog>
       )}
 
@@ -367,8 +358,8 @@ export function ProfileDataScreen() {
           ]}
         >
           <p>
-            Se sustituirán los datos actuales por 6 hábitos de prueba con unos 4 meses de registros, 3 parcelas e
-            inventario. Antes se guarda un punto de restauración.
+            Se sustituirán los datos actuales por 6 hábitos de prueba con unos 4 meses de registros, 3 parcelas e inventario. Antes se guarda un punto de
+            restauración.
           </p>
         </Dialog>
       )}
@@ -390,8 +381,8 @@ export function ProfileDataScreen() {
           ]}
         >
           <p>
-            Tus datos volverán a como estaban el {fmtDateTime(modal.snap.createdAt)} (huella{' '}
-            <span className="mono">{modal.snap.fingerprint}</span>). Antes se guardará un punto con los datos actuales.
+            Tus datos volverán a como estaban el {fmtDateTime(modal.snap.createdAt)} (huella <span className="mono">{modal.snap.fingerprint}</span>). Antes se
+            guardará un punto con los datos actuales.
           </p>
         </Dialog>
       )}

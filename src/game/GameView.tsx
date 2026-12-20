@@ -15,7 +15,8 @@ import type { CameraView, Vec2, WorldState } from '../core/game/types';
 import { placeCharacter, shouldSavePosition } from '../core/game/world';
 import { getDB } from '../data/db';
 import { createAutosaver } from '../data/game/autosave';
-import { listPlots, loadWorld, plantCrop, removeCrop, saveWorld } from '../data/game/gameRepo';
+import { harvestCrop, plantSeed } from '../data/game/economyRepo';
+import { getPlot, listPlots, loadWorld, removeCrop, saveWorld } from '../data/game/gameRepo';
 import { GameCanvas } from './engine/GameCanvas';
 import { PlotLabels, PlotLabelTracker } from './crops/PlotLabels';
 import { PlotPanel } from './interaction/PlotPanel';
@@ -23,7 +24,7 @@ import { getRuntime, resetRuntime, setRuntime } from './engine/runtime';
 import { SceneHost } from './scenes/SceneHost';
 import './scenes/registry'; // registra los escenarios (el jardín)
 
-export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }) {
+export default function GameView({ fallbackScene, onOpenShop }: { fallbackScene?: SceneDef; onOpenShop?: () => void }) {
   const db = getDB();
   const [world, setWorld] = useState<WorldState | null>(null);
   const saver = useMemo(() => createAutosaver<WorldState>((w) => saveWorld(db, w)), [db]);
@@ -79,14 +80,32 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
 
   const scene = world ? (getScene(world.sceneId) ?? fallbackScene) : undefined;
 
-  // Plantar: se guarda ya (no espera al guardado automático) y el panel muestra el nuevo estado.
-  const onPlant = useCallback(
-    async (plotId: string, cropId: string) => {
-      if (!scene) return;
-      const r = await plantCrop(db, plotId, scene.id, cropId);
-      if (r.plot) setRuntime({ plots: { ...getRuntime().plots, [plotId]: r.plot } });
+  // Plantar (gasta una semilla) y recoger (el producto va al inventario): cada uno es una sola
+  // operación guardada al momento. Devuelven el mensaje de error si no se ha podido.
+  const refreshPlot = useCallback(
+    async (plotId: string) => {
+      const saved = await getPlot(db, plotId);
+      if (saved) setRuntime({ plots: { ...getRuntime().plots, [plotId]: saved } });
     },
-    [db, scene],
+    [db],
+  );
+  const onPlant = useCallback(
+    async (plotId: string, cropId: string): Promise<string | null> => {
+      if (!scene) return null;
+      const r = await plantSeed(db, plotId, scene.id, cropId);
+      await refreshPlot(plotId);
+      return r.ok ? null : r.message;
+    },
+    [db, scene, refreshPlot],
+  );
+  const onHarvest = useCallback(
+    async (plotId: string): Promise<string | null> => {
+      if (!scene) return null;
+      const r = await harvestCrop(db, plotId, scene.id);
+      await refreshPlot(plotId);
+      return r.ok ? null : r.message;
+    },
+    [db, scene, refreshPlot],
   );
 
   // Quitar el cultivo: la parcela vuelve a estar vacía y se guarda en el momento.
@@ -127,7 +146,7 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
         <PlotLabelTracker scene={scene} />
       </GameCanvas>
       <PlotLabels scene={scene} />
-      <PlotPanel scene={scene} onPlant={onPlant} onRemove={onRemove} />
+      <PlotPanel scene={scene} onPlant={onPlant} onHarvest={onHarvest} onRemove={onRemove} onOpenShop={onOpenShop} />
     </>
   );
 }

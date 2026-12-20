@@ -16,7 +16,7 @@ import {
 export const BACKUP_FORMAT = 'habitos-jardin-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambian las tablas. */
-export const SCHEMA_VERSION = 3; // 3: tablas propias del juego (mundo y progresión)
+export const SCHEMA_VERSION = 4; // 3: tablas propias del juego (mundo y progresión); 4: registro de operaciones
 
 export type BackupCounts = Record<TableName, number>;
 
@@ -46,9 +46,7 @@ export type BackupSummary = {
   scope: TableName[];
 };
 
-export type ValidationResult =
-  | { ok: true; backup: Backup; summary: BackupSummary }
-  | { ok: false; error: string };
+export type ValidationResult = { ok: true; backup: Backup; summary: BackupSummary } | { ok: false; error: string };
 
 /** JSON con las claves ordenadas: el mismo contenido produce siempre el mismo texto. */
 export function canonicalStringify(value: unknown): string {
@@ -141,6 +139,8 @@ const migrations: Record<number, (data: AppData) => AppData> = {
     world: data.world ?? [],
     progress: data.progress ?? [],
   }),
+  // 3 → 4: registro de operaciones económicas (vacío).
+  3: (data) => ({ ...data, ledger: data.ledger ?? [] }),
 };
 
 export function migrate(data: AppData, fromVersion: number): AppData {
@@ -153,8 +153,7 @@ export function migrate(data: AppData, fromVersion: number): AppData {
   return out;
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Comprueba un archivo de copia antes de importarlo. No modifica nada. */
 export async function validateBackup(text: string): Promise<ValidationResult> {

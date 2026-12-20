@@ -6,7 +6,8 @@ import { canonicalStringify, normalizeData, validateBackup } from '../src/core/b
 import { createDB, type AppDB } from '../src/data/db';
 import { createBackup, currentFingerprint, importBackup, readAllData, restoreSnapshot, takeSnapshot } from '../src/data/backupService';
 import { createAutosaver } from '../src/data/game/autosave';
-import { getInventory, listPlots, loadWorld, plantCrop, removeCrop, saveTogether, saveWorld, setInventoryItem } from '../src/data/game/gameRepo';
+import { getInventory, listPlots, loadWorld, removeCrop, saveTogether, saveWorld, setInventoryItem } from '../src/data/game/gameRepo';
+import { plantCrop } from './plantHelper';
 import { loadTestData } from '../src/data/testData';
 
 let db: AppDB;
@@ -30,7 +31,16 @@ async function legacyBackupText(data: AppData): Promise<string> {
   const legacy = normalizeData(data, LEGACY_TABLES);
   const checksum = `sha256:${await sha256(canonicalStringify({ schemaVersion: 2, data: legacy }))}`;
   const counts = Object.fromEntries(LEGACY_TABLES.map((t) => [t, legacy[t].length]));
-  return JSON.stringify({ format: 'habitos-jardin-backup', formatVersion: 1, schemaVersion: 2, appVersion: '0.4.0', exportedAt: '2026-12-19T10:00:00Z', counts, checksum, data: legacy });
+  return JSON.stringify({
+    format: 'habitos-jardin-backup',
+    formatVersion: 1,
+    schemaVersion: 2,
+    appVersion: '0.4.0',
+    exportedAt: '2026-12-19T10:00:00Z',
+    counts,
+    checksum,
+    data: legacy,
+  });
 }
 
 const WORLD = { id: 'main' as const, sceneId: 'jardin', character: { position: { x: 1.5, z: -2 }, facing: 0.7 }, updatedAt: '2026-12-19T10:00:00Z' };
@@ -58,7 +68,8 @@ describe('migración de la base de datos', () => {
 
     const fresh = createDB(name);
     await fresh.open();
-    expect(fresh.verno).toBe(2);
+    expect(fresh.verno).toBe(3);
+    expect(await fresh.ledger.count()).toBe(0);
     expect(await fresh.habits.toArray()).toEqual([{ id: 'h1', name: 'Leer', categoryId: null, archivedAt: null, order: 0 }]);
     expect(await fresh.logs.count()).toBe(1);
     expect(await fresh.settings.get('weekStartsOn')).toEqual({ key: 'weekStartsOn', value: 1 });
@@ -83,7 +94,11 @@ describe('guardado del juego', () => {
     expect(await getInventory(db)).toEqual([]);
   });
   it('cambios que van juntos se guardan juntos', async () => {
-    await saveTogether(db, { plots: [{ id: 'p1', sceneId: 'jardin', cropId: null, plantedAt: null }], inventory: [{ itemId: 'zanahoria', quantity: 2 }], world: WORLD });
+    await saveTogether(db, {
+      plots: [{ id: 'p1', sceneId: 'jardin', cropId: null, plantedAt: null }],
+      inventory: [{ itemId: 'zanahoria', quantity: 2 }],
+      world: WORLD,
+    });
     expect(await db.plots.count()).toBe(1);
     expect(await db.inventory.count()).toBe(1);
     expect(await db.world.count()).toBe(1);
@@ -119,7 +134,7 @@ describe('copias de seguridad con hábitos y juego', () => {
     await setInventoryItem(db, { itemId: 'zanahoria', quantity: 4 });
     const fp = await currentFingerprint(db);
     const backup = await createBackup(db, '0.5.0');
-    expect(backup.schemaVersion).toBe(3);
+    expect(backup.schemaVersion).toBe(4);
     expect(backup.counts.world).toBe(1);
     expect(backup.counts.inventory).toBeGreaterThan(0);
 
@@ -216,7 +231,16 @@ describe('copias de seguridad con hábitos y juego', () => {
     const good = await createBackup(other, '0.5.0');
     other.close();
     await Dexie.delete(other.name);
-    const broken = { ...good, data: { ...good.data, progress: [{ key: 'x', value: 1 }, { key: 'x', value: 2 }] } };
+    const broken = {
+      ...good,
+      data: {
+        ...good.data,
+        progress: [
+          { key: 'x', value: 1 },
+          { key: 'x', value: 2 },
+        ],
+      },
+    };
 
     await expect(importBackup(db, broken, '0.5.0')).rejects.toThrow();
     const after = await readAllData(db);
@@ -227,14 +251,24 @@ describe('copias de seguridad con hábitos y juego', () => {
   it('si restaurar un punto falla a mitad, tampoco queda nada modificado', async () => {
     await loadTestData(db, 4);
     const snap = await takeSnapshot(db, 'diaria', '0.5.0');
-    await db.snapshots.update(snap.id!, { backup: { ...snap.backup, data: { ...snap.backup.data, progress: [{ key: 'x', value: 1 }, { key: 'x', value: 2 }] } } });
+    await db.snapshots.update(snap.id!, {
+      backup: {
+        ...snap.backup,
+        data: {
+          ...snap.backup.data,
+          progress: [
+            { key: 'x', value: 1 },
+            { key: 'x', value: 2 },
+          ],
+        },
+      },
+    });
     await saveWorld(db, WORLD);
     const before = await readAllData(db);
     await expect(restoreSnapshot(db, snap.id!, '0.5.0')).rejects.toThrow();
     expect(await readAllData(db)).toEqual(before);
   });
 });
-
 
 describe('plantar en las parcelas', () => {
   const t = new Date('2026-12-20T00:20:05.250Z');

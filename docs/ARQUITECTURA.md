@@ -11,20 +11,23 @@ src/
     habits/             SISTEMA DE HÁBITOS: frecuencias, progreso, estadísticas, rachas
     game/               SISTEMA DE JUEGO
       types.ts          Mundo, personaje, parcelas, inventario, progresión
-      catalog/          Fichas ampliables: escenarios (garden.ts = jardín del MVP), cultivos, objetos
+      catalog/          Fichas ampliables: escenarios (garden.ts = jardín del MVP), cultivos, objetos,
+                        economy.ts = precios, tiendas, regalo y capacidad (único sitio con números)
       navigation.ts     Cuadrícula interna + A* + suavizado de rutas
       movement.ts       Movimiento continuo; sigue un punto 40 cm por delante en la ruta,
                         así redondea las esquinas sin frenar ni girar de golpe
       interactions.ts   Qué hay en el punto tocado y dónde ponerse para usarlo
       crops.ts          Estado de cada parcela, plantar, quitar, crecimiento por etapas; cosecha preparada
-      inventory.ts      Añadir y gastar objetos
+      inventory.ts      Casillas del inventario: añadir y gastar todo o nada
+      economy.ts        Regalo, comprar, vender, plantar con semilla y recoger (operaciones puras)
       camera.ts         Ajustes de la cámara oblicua
       world.ts          Mundo inicial y comprobaciones al cargar
   data/                 Base de datos (Dexie / IndexedDB)
-    db.ts               Tablas y versiones (v2 añade «world» y «progress»)
+    db.ts               Tablas y versiones (v2 añade «world» y «progress»; v3 añade «ledger»)
     habitsRepo.ts …     Datos de hábitos
     backupService.ts    Exportar, importar, puntos de restauración
-    game/               Datos del juego: gameRepo.ts y guardado automático (autosave.ts)
+    game/               Datos del juego: gameRepo.ts, economyRepo.ts (transacciones de la economía)
+                        y guardado automático (autosave.ts)
   game/                 MOTOR 3D (Three.js + React Three Fiber), carga diferida
     index.ts            Única puerta de entrada: loadGameView() con import dinámico
     GameView.tsx        Carga el mundo, monta el lienzo y guarda automáticamente
@@ -37,7 +40,9 @@ src/
     crops/              Aspecto de los cultivos (plantitas provisionales e iconos), por id
     interaction/        Tocar el suelo → ruta → caminar; panel de la parcela (PlotPanel)
     lab/                Laboratorio solo de desarrollo (/lab.html, no se publica)
+  shared/               Iconos de objetos (ItemIcon) que usan el juego y las pantallas
   ui/                   Pantallas de la app (Hábitos, Mi mundo, Evolución, Perfil)
+    world/              Monedas, inventario y tienda de «Mi mundo» (sin 3D)
 ```
 
 ## Reglas (comprobadas por `tests/architecture.test.ts`)
@@ -51,8 +56,9 @@ src/
 ## Datos
 
 - Tablas de hábitos: `categories`, `habits`, `logs`, `settings`.
-- Tablas del juego: `world` (escenario y personaje), `plots`, `inventory`, `progress`.
-- Copia de seguridad, estructura 3: un único archivo con todas las tablas.
+- Tablas del juego: `world` (escenario y personaje), `plots`, `inventory`, `progress`, `ledger`.
+- Copia de seguridad, estructura 4: un único archivo con todas las tablas. Una copia de la
+  estructura 3 (sin `ledger`) solo sustituye sus tablas: el registro se queda como está.
 - Al importar o restaurar una copia de la estructura 1 o 2 (sin juego) solo se sustituyen las
   tablas de hábitos; el juego se queda como está.
 - El guardado del juego agrupa cambios seguidos. La posición se guarda mientras camina (como
@@ -85,6 +91,19 @@ src/
   cambio de etapa de cualquier parcela (`nextChangeOf`) y vuelve a calcular al volver a la app.
   La cuenta atrás del panel es HTML y se actualiza cada segundo sin tocar el 3D.
 
+## Economía
+
+- Precios, tiendas, regalo y capacidad solo están en `core/game/catalog/economy.ts`.
+- En `progress` se guardan `monedas`, `inventario-capacidad` (20) y `regalo-inicial`.
+- Cada operación (`core/game/economy.ts`) recibe el estado y devuelve el estado nuevo entero o
+  un motivo con mensaje. `runEconomy` (`data/game/economyRepo.ts`) la ejecuta en una sola
+  transacción que vuelve a leer todo dentro: monedas, inventario, parcela y una línea del
+  registro (`ledger`) se guardan juntos o no se guarda nada. Así un doble toque no duplica.
+- El inventario rechaza objetos nuevos si no hay casilla libre, pero sí deja sumar a una casilla
+  que ya existe. Recoger con el inventario lleno deja el cultivo en la parcela.
+- El regalo se marca una vez; al importar o restaurar una copia, la marca nunca vuelve a «no
+  entregado». Borrar todos los datos empieza partida nueva (y vuelve a dar el regalo).
+
 ## Zonas (preparado para un mundo más grande)
 
 - El jardín es la primera zona (`sceneId: 'jardin'`). Cada zona es una ficha con su tamaño,
@@ -107,8 +126,9 @@ src/
 
 - Escenario: `registerScene(ficha)` en `core/game/catalog/scenes.ts` y su vista con
   `registerSceneView(id, () => import(...))` en `game/scenes/registry.ts`.
-- Cultivo: su ficha (categoría, `growHours` y etapas) con `registerCrop` en `core/game/catalog/crops.ts` (aparece solo en el panel) y, si se quiere, su aspecto en `game/crops/CropPatch.tsx` y su icono en `game/crops/CropIcon.tsx`. Sin aspecto propio se ve un brote genérico.
-- Objeto: `registerItem` con su ficha.
+- Cultivo: su ficha (categoría, `growHours` y etapas) con `registerCrop` en `core/game/catalog/crops.ts` (aparece solo en el panel) y, si se quiere, su aspecto en `game/crops/CropPatch.tsx` y el icono de su cosecha en `shared/ItemIcon.tsx`; para que gaste semilla y dé cosecha, `seedItemId`, `harvestItemId` y `harvestQuantity`. Sin aspecto propio se ve un brote genérico.
+- Objeto: `registerItem` con su ficha (categoría y plural) y su icono en `shared/ItemIcon.tsx`.
+- Precio o tienda nuevos: `registerShop` y `setSellPrice` en `core/game/catalog/economy.ts`.
 - «Mi mundo» carga el juego con `React.lazy(loadGameView)` en `ui/screens/WorldScreen.tsx`.
 - Cambiar el personaje: sustituir `public/models/personaje.glb` (o `CHARACTER_MODEL_URL`); el estado guardado no cambia.
 - Cambiar el aspecto del jardín: las piezas 3D están en `public/models/naturaleza.glb` (vegetación, Quaternius CC0) y `public/models/casa.glb` (casa y objetos, Blender). Cómo regenerarlas: `docs/RECURSOS-3D.md`. Las posiciones están en `core/game/catalog/garden.ts`; `GardenView` coloca cada pieza por su nombre con InstancedMesh.

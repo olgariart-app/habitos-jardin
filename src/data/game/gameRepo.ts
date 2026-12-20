@@ -1,8 +1,7 @@
 // Datos del juego en la base de datos local: mundo, parcelas, inventario y progresión.
 // Usa sus propias tablas; no lee ni escribe nada de los hábitos.
 import type { InventoryItem, Plot, ProgressEntry, WorldState } from '../../core/game/types';
-import { getCrop } from '../../core/game/catalog/crops';
-import { clearPlot, emptyPlot, isEmpty, plant } from '../../core/game/crops';
+import { clearPlot, emptyPlot } from '../../core/game/crops';
 import { newWorld, sanitizeWorld } from '../../core/game/world';
 import type { AppDB } from '../db';
 
@@ -21,27 +20,12 @@ export async function listPlots(db: AppDB, sceneId?: string): Promise<Plot[]> {
   return sceneId ? all.filter((p) => (p.sceneId ?? 'jardin') === sceneId) : all;
 }
 
-export async function savePlot(db: AppDB, plot: Plot): Promise<void> {
-  await db.plots.put(plot);
+export async function getPlot(db: AppDB, id: string): Promise<Plot | undefined> {
+  return db.plots.get(id);
 }
 
-export type PlantResult = { ok: true; plot: Plot } | { ok: false; reason: 'ocupada' | 'cultivo-desconocido'; plot: Plot | null };
-
-/**
- * Planta un cultivo y lo guarda en el momento (no espera al guardado automático). Lee la
- * parcela dentro de la misma transacción: si ya tenía algo plantado (por ejemplo, un doble
- * toque), no la cambia y devuelve lo que hay.
- */
-export async function plantCrop(db: AppDB, plotId: string, sceneId: string, cropId: string, now = new Date()): Promise<PlantResult> {
-  const crop = getCrop(cropId);
-  if (!crop) return { ok: false, reason: 'cultivo-desconocido', plot: null };
-  return db.transaction('rw', db.plots, async () => {
-    const current = (await db.plots.get(plotId)) ?? emptyPlot(plotId, sceneId);
-    if (!isEmpty(current)) return { ok: false as const, reason: 'ocupada' as const, plot: current };
-    const next = plant({ ...current, sceneId: current.sceneId ?? sceneId }, crop, now);
-    await db.plots.put(next);
-    return { ok: true as const, plot: next };
-  });
+export async function savePlot(db: AppDB, plot: Plot): Promise<void> {
+  await db.plots.put(plot);
 }
 
 /** Quita el cultivo de una parcela y lo guarda en el momento. Devuelve la parcela vacía. */
