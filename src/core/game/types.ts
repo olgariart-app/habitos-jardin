@@ -24,12 +24,17 @@ export type WorldState = {
 /** Desplazamiento (punto del suelo al que mira) y zoom relativo a la vista general (1 = todo el jardín). */
 export type CameraView = { x: number; z: number; zoom: number };
 
-/** Parcela de cultivo. El crecimiento se calcula a partir de `plantedAt` (sin temporizadores). */
+/**
+ * Parcela de cultivo. La etapa y la madurez no se guardan: se calculan con `plantedAt`, la
+ * duración y la hora actual (sin temporizadores).
+ */
 export type Plot = {
   id: string;
   sceneId?: string; // escenario al que pertenece (las copias antiguas no lo tenían)
   cropId: string | null;
   plantedAt: ISODateTime | null;
+  /** Horas de crecimiento que tenía el cultivo al plantarlo (si falta, las del catálogo). */
+  growHours?: number;
 };
 
 /** Cantidad de un objeto en el inventario. */

@@ -10,6 +10,7 @@ export type SceneViewProps = {
   onTap: (p: Vec2) => void; // toque sobre algo del escenario (p. ej. una parcela)
   highlight: string | null; // elemento resaltado (al que ha llegado el personaje)
   plots: Record<string, Plot>; // estado guardado de las parcelas (qué tienen plantado)
+  now: number; // hora con la que se calcula la etapa de cada cultivo (cambia solo cuando cambia una etapa)
 };
 type Loader = () => Promise<{ default: ComponentType<SceneViewProps> }>;
 

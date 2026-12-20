@@ -6,7 +6,7 @@ import { canonicalStringify, normalizeData, validateBackup } from '../src/core/b
 import { createDB, type AppDB } from '../src/data/db';
 import { createBackup, currentFingerprint, importBackup, readAllData, restoreSnapshot, takeSnapshot } from '../src/data/backupService';
 import { createAutosaver } from '../src/data/game/autosave';
-import { getInventory, listPlots, loadWorld, plantCrop, saveTogether, saveWorld, setInventoryItem } from '../src/data/game/gameRepo';
+import { getInventory, listPlots, loadWorld, plantCrop, removeCrop, saveTogether, saveWorld, setInventoryItem } from '../src/data/game/gameRepo';
 import { loadTestData } from '../src/data/testData';
 
 let db: AppDB;
@@ -240,7 +240,7 @@ describe('plantar en las parcelas', () => {
   const t = new Date('2026-12-20T00:20:05.250Z');
   it('plantar guarda la parcela, el cultivo y la hora exacta', async () => {
     const r = await plantCrop(db, 'parcela-1', 'jardin', 'zanahoria', t);
-    expect(r).toEqual({ ok: true, plot: { id: 'parcela-1', sceneId: 'jardin', cropId: 'zanahoria', plantedAt: '2026-12-20T00:20:05.250Z' } });
+    expect(r).toEqual({ ok: true, plot: { id: 'parcela-1', sceneId: 'jardin', cropId: 'zanahoria', plantedAt: '2026-12-20T00:20:05.250Z', growHours: 3 } });
     expect(await db.plots.get('parcela-1')).toEqual(r.plot);
   });
   it('no se planta un segundo cultivo en una parcela ocupada (ni con dos toques seguidos)', async () => {
@@ -248,6 +248,14 @@ describe('plantar en las parcelas', () => {
     expect(a.ok).toBe(true);
     expect(b).toMatchObject({ ok: false, reason: 'ocupada', plot: { cropId: 'fresa' } });
     expect((await db.plots.get('parcela-2'))?.cropId).toBe('fresa');
+  });
+  it('quitar el cultivo vacía la parcela, se guarda y no toca las demás', async () => {
+    await plantCrop(db, 'parcela-1', 'jardin', 'zanahoria', t);
+    await plantCrop(db, 'parcela-2', 'jardin', 'fresa', t);
+    expect(await removeCrop(db, 'parcela-1', 'jardin')).toEqual({ id: 'parcela-1', sceneId: 'jardin', cropId: null, plantedAt: null });
+    expect((await db.plots.get('parcela-1'))?.cropId).toBeNull();
+    expect((await db.plots.get('parcela-2'))?.cropId).toBe('fresa');
+    expect((await plantCrop(db, 'parcela-1', 'jardin', 'fresa', t)).ok).toBe(true);
   });
   it('un cultivo que no existe no se planta', async () => {
     expect(await plantCrop(db, 'parcela-1', 'jardin', 'patata', t)).toMatchObject({ ok: false, reason: 'cultivo-desconocido' });

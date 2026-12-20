@@ -1,10 +1,12 @@
 // Monta el escenario actual: cámara, su parte visual, la superficie de toque, la marca del
 // punto tocado y el personaje. Sin parte visual registrada, se ve un suelo neutro.
-import { Suspense, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Mesh, MeshBasicMaterial } from 'three';
 import type { SceneDef } from '../../core/game/catalog/scenes';
-import type { CameraView } from '../../core/game/types';
+import { getCrop } from '../../core/game/catalog/crops';
+import { nextChangeOf } from '../../core/game/crops';
+import type { CameraView, Plot } from '../../core/game/types';
 import { IsoCamera } from '../camera/IsoCamera';
 import { isGesturing } from '../camera/gestures';
 import { Character } from '../character/Character';
@@ -39,6 +41,29 @@ function TapMarker() {
   );
 }
 
+/**
+ * Hora para dibujar los cultivos. No avanza cada segundo: solo se renueva en el momento exacto
+ * en que algún cultivo cambia de etapa o madura, al plantar o quitar, y al volver a la app.
+ * El crecimiento no depende de este aviso (se calcula siempre con la hora real); el aviso
+ * solo sirve para volver a dibujar el jardín cuando hace falta.
+ */
+function useGrowthClock(plots: Record<string, Plot>): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [plots]);
+  useEffect(() => {
+    const next = nextChangeOf(Object.values(plots), getCrop, new Date(now));
+    if (!next) return;
+    const t = setTimeout(() => setNow(Date.now()), Math.max(0, next.getTime() - Date.now()) + 30);
+    return () => clearTimeout(t);
+  }, [plots, now]);
+  return now;
+}
+
 export function SceneHost({
   scene,
   onArrive,
@@ -57,6 +82,7 @@ export function SceneHost({
   const View = sceneViewFor(scene.id);
   const highlight = useRuntime((s) => s.active?.id ?? null);
   const plots = useRuntime((s) => s.plots);
+  const now = useGrowthClock(plots);
   const tap = (p: { x: number; z: number }) => {
     if (!isGesturing()) goTo(scene, p);
   };
@@ -66,7 +92,7 @@ export function SceneHost({
       <TestHooks />
       {View ? (
         <Suspense fallback={null}>
-          <View sceneId={scene.id} onTap={tap} highlight={highlight} plots={plots} />
+          <View sceneId={scene.id} onTap={tap} highlight={highlight} plots={plots} now={now} />
         </Suspense>
       ) : (
         <>

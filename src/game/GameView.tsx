@@ -15,7 +15,7 @@ import type { CameraView, Vec2, WorldState } from '../core/game/types';
 import { placeCharacter, shouldSavePosition } from '../core/game/world';
 import { getDB } from '../data/db';
 import { createAutosaver } from '../data/game/autosave';
-import { listPlots, loadWorld, plantCrop, saveWorld } from '../data/game/gameRepo';
+import { listPlots, loadWorld, plantCrop, removeCrop, saveWorld } from '../data/game/gameRepo';
 import { GameCanvas } from './engine/GameCanvas';
 import { PlotPanel } from './interaction/PlotPanel';
 import { getRuntime, resetRuntime, setRuntime } from './engine/runtime';
@@ -88,6 +88,16 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
     [db, scene],
   );
 
+  // Quitar el cultivo: la parcela vuelve a estar vacía y se guarda en el momento.
+  const onRemove = useCallback(
+    async (plotId: string) => {
+      if (!scene) return;
+      const plot = await removeCrop(db, plotId, scene.id);
+      setRuntime({ plots: { ...getRuntime().plots, [plotId]: plot } });
+    },
+    [db, scene],
+  );
+
   if (!world || !scene) return null;
 
   const onArrive = () => {
@@ -114,7 +124,7 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
       <GameCanvas>
         <SceneHost scene={scene} onArrive={onArrive} onMove={() => savePosition(false)} view={world.camera} onViewChange={onViewChange} />
       </GameCanvas>
-      <PlotPanel scene={scene} onPlant={onPlant} />
+      <PlotPanel scene={scene} onPlant={onPlant} onRemove={onRemove} />
     </>
   );
 }

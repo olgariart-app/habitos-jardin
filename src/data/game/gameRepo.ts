@@ -2,7 +2,7 @@
 // Usa sus propias tablas; no lee ni escribe nada de los hábitos.
 import type { InventoryItem, Plot, ProgressEntry, WorldState } from '../../core/game/types';
 import { getCrop } from '../../core/game/catalog/crops';
-import { emptyPlot, isEmpty, plant } from '../../core/game/crops';
+import { clearPlot, emptyPlot, isEmpty, plant } from '../../core/game/crops';
 import { newWorld, sanitizeWorld } from '../../core/game/world';
 import type { AppDB } from '../db';
 
@@ -41,6 +41,16 @@ export async function plantCrop(db: AppDB, plotId: string, sceneId: string, crop
     const next = plant({ ...current, sceneId: current.sceneId ?? sceneId }, crop, now);
     await db.plots.put(next);
     return { ok: true as const, plot: next };
+  });
+}
+
+/** Quita el cultivo de una parcela y lo guarda en el momento. Devuelve la parcela vacía. */
+export async function removeCrop(db: AppDB, plotId: string, sceneId: string): Promise<Plot> {
+  return db.transaction('rw', db.plots, async () => {
+    const current = (await db.plots.get(plotId)) ?? emptyPlot(plotId, sceneId);
+    const next = clearPlot({ ...current, sceneId: current.sceneId ?? sceneId });
+    await db.plots.put(next);
+    return next;
   });
 }
 

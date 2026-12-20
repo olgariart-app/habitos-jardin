@@ -106,11 +106,15 @@ const insideHouseOrPlots = (x: number, z: number) =>
 export const DETAILS: Detail[] = (() => {
   const r = seeded(20261219);
   const out: Detail[] = [];
-  // Matas de hierba repartidas por el césped, sin tapar el camino ni las parcelas.
-  for (let tries = 0; out.length < 46 && tries < 2000; tries++) {
+  // Pocas matas de hierba, solo por la periferia del jardín y nunca en la zona de cultivo
+  // (las parcelas y un margen alrededor), ni sobre el camino o la casa.
+  const nearCrops = (x: number, z: number) =>
+    GARDEN_PLOTS.some((p) => Math.abs(x - p.center.x) < PLOT_W / 2 + 1.4 && Math.abs(z - p.center.z) < PLOT_D / 2 + 1.4);
+  for (let tries = 0; out.length < 14 && tries < 4000; tries++) {
     const x = -6.6 + r() * 13.2;
     const z = -6.6 + r() * 13.2;
-    if (nearPath(x, z, 0.75) || insideHouseOrPlots(x, z)) continue;
+    if (Math.max(Math.abs(x), Math.abs(z)) < 5.3) continue; // solo cerca del borde
+    if (nearPath(x, z, 0.75) || insideHouseOrPlots(x, z) || nearCrops(x, z)) continue;
     out.push({ kind: r() < 0.6 ? 'hierba' : 'hierba-alta', center: { x, z }, rot: r() * 6.28, scale: 1.3 + r() * 0.8 });
   }
   // Guijarros por el camino y en sus bordes.

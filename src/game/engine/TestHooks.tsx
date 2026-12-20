@@ -10,6 +10,7 @@ export function TestHooks() {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
   useEffect(() => {
     const w = window as unknown as { __mundo?: unknown };
     w.__mundo = {
@@ -17,6 +18,12 @@ export function TestHooks() {
       zoom: () => camera.zoom,
       render: () => ({ ...gl.info.render }),
       view: () => getRuntime().world?.camera ?? null,
+      /** Nombres de los objetos del escenario que empiezan por `prefix` (p. ej. 'cultivo-'). */
+      names: (prefix: string) => {
+        const out: string[] = [];
+        scene.traverse((o) => o.name.startsWith(prefix) && out.push(o.name));
+        return out;
+      },
       toScreen: (x: number, z: number, y = 0) => {
         const v = new Vector3(x, y, z).project(camera);
         const r = gl.domElement.getBoundingClientRect();
@@ -26,6 +33,6 @@ export function TestHooks() {
     return () => {
       delete w.__mundo;
     };
-  }, [camera, size, gl]);
+  }, [camera, size, gl, scene]);
   return null;
 }

@@ -16,7 +16,7 @@ src/
       movement.ts       Movimiento continuo; sigue un punto 40 cm por delante en la ruta,
                         así redondea las esquinas sin frenar ni girar de golpe
       interactions.ts   Qué hay en el punto tocado y dónde ponerse para usarlo
-      crops.ts          Estado de cada parcela, plantar; crecimiento y cosecha preparados
+      crops.ts          Estado de cada parcela, plantar, quitar, crecimiento por etapas; cosecha preparada
       inventory.ts      Añadir y gastar objetos
       camera.ts         Ajustes de la cámara oblicua
       world.ts          Mundo inicial y comprobaciones al cargar
@@ -65,14 +65,25 @@ src/
 
 ## Parcelas y cultivos
 
-- Una parcela guardada es solo `{ id, sceneId, cropId, plantedAt }` (tabla `plots`). Vacía =
-  `cropId` nulo. Una parcela que nunca se ha usado no tiene fila y se considera vacía.
-- Plantar (`plantCrop` en `data/game/gameRepo.ts`) se guarda al momento, en una transacción
-  que vuelve a leer la parcela: si ya estaba ocupada no la cambia.
+- Una parcela guardada es solo `{ id, sceneId, cropId, plantedAt, growHours }` (tabla `plots`).
+  Vacía = `cropId` nulo. Una parcela que nunca se ha usado no tiene fila y se considera vacía.
+  `growHours` es la duración que tenía el cultivo al plantarlo (las plantadas con la 0.8.0 no
+  la tienen y usan la del catálogo).
+- Plantar y quitar (`plantCrop`, `removeCrop` en `data/game/gameRepo.ts`) se guardan al momento,
+  en una transacción que vuelve a leer la parcela: si ya estaba ocupada, plantar no la cambia.
 - La posición y el nombre de cada parcela están en la ficha de su zona (`PlotSlot`), no en el
-  modelo 3D. El aspecto de lo plantado se elige por el id del cultivo en `game/crops`.
-- El crecimiento se calculará con `plantedAt` y las fases (`stages`) de cada cultivo, sin
-  temporizadores. Hoy cada cultivo tiene una sola fase («recién plantada») y no madura.
+  modelo 3D. El aspecto de lo plantado se elige por el id del cultivo y de la etapa en `game/crops`.
+
+### Crecimiento
+
+- La etapa y la madurez nunca se guardan: `plotGrowth` (core/game/crops.ts) las calcula con
+  `plantedAt`, la duración y la hora actual. Progreso = tiempo pasado / duración (de 0 a 1).
+- Cada cultivo del catálogo tiene `growHours` y sus etapas, cada una con el porcentaje en que
+  empieza (`BASIC_STAGES`: 0, 10, 40 y 80 %). La etapa es la última cuyo porcentaje se ha
+  alcanzado. Al 100 % está maduro (`ready`) y se queda así para siempre.
+- El jardín no se redibuja cada segundo: `SceneHost` programa un único aviso para el próximo
+  cambio de etapa de cualquier parcela (`nextChangeOf`) y vuelve a calcular al volver a la app.
+  La cuenta atrás del panel es HTML y se actualiza cada segundo sin tocar el 3D.
 
 ## Zonas (preparado para un mundo más grande)
 
@@ -96,7 +107,7 @@ src/
 
 - Escenario: `registerScene(ficha)` en `core/game/catalog/scenes.ts` y su vista con
   `registerSceneView(id, () => import(...))` en `game/scenes/registry.ts`.
-- Cultivo: su ficha con `registerCrop` en `core/game/catalog/crops.ts` (aparece solo en el panel) y, si se quiere, su aspecto en `game/crops/CropPatch.tsx` y su icono en `game/crops/CropIcon.tsx`. Sin aspecto propio se ve un brote genérico.
+- Cultivo: su ficha (categoría, `growHours` y etapas) con `registerCrop` en `core/game/catalog/crops.ts` (aparece solo en el panel) y, si se quiere, su aspecto en `game/crops/CropPatch.tsx` y su icono en `game/crops/CropIcon.tsx`. Sin aspecto propio se ve un brote genérico.
 - Objeto: `registerItem` con su ficha.
 - «Mi mundo» carga el juego con `React.lazy(loadGameView)` en `ui/screens/WorldScreen.tsx`.
 - Cambiar el personaje: sustituir `public/models/personaje.glb` (o `CHARACTER_MODEL_URL`); el estado guardado no cambia.

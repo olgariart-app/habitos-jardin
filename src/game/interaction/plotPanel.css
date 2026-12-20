@@ -110,19 +110,111 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
-.plot-planted div {
+.plot-planted-name {
+  flex: 1 1 auto;
   display: grid;
-  gap: 2px;
+  gap: 1px;
 }
 
-.plot-planted strong {
+.plot-planted-name strong {
   font-size: 15px;
 }
 
-.plot-planted span {
+.plot-planted-name span {
   font-size: 13px;
   color: var(--muted, #7d7365);
+}
+
+.plot-countdown {
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.plot-bar {
+  margin-top: 8px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line, #e8dfcf);
+  overflow: hidden;
+}
+
+.plot-bar i {
+  display: block;
+  height: 100%;
+  background: var(--sage, #7f9a6e);
+  border-radius: 999px;
+  transition: width 0.6s linear;
+}
+
+.plot-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted, #7d7365);
+}
+
+.plot-remove {
+  flex: 0 0 auto;
+  padding: 6px 0 2px 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--terracotta, #b5684a);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.plot-confirm {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.plot-confirm div {
+  display: flex;
+  gap: 8px;
+}
+
+.plot-btn {
+  flex: 1 1 0;
+  min-height: 42px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink, #2f2a22);
+  background: var(--bg, #f6f1e7);
+  border: 1px solid var(--line, #e8dfcf);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.plot-btn.is-danger {
+  color: var(--terracotta, #b5684a);
+  background: var(--terracotta-soft, #f5e1d6);
+  border-color: transparent;
+}
+
+.plot-state.is-ready {
+  background: #f6e7b8;
+  color: #8a6a1c;
+}
+
+.plot-ready {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #f6e7b8;
+  color: #8a6a1c;
+  font-weight: 700;
 }

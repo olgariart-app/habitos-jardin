@@ -167,10 +167,28 @@ Solo plantar. Sin crecimiento, recolección, inventario, semillas, riego, moneda
 | Sistemas preparados para más zonas | Hecho | Parcelas con id único entre zonas y posición propia; la lógica de cultivos no depende del terreno, la navegación ni la cámara |
 | En el iPhone de Olga | Pendiente de validar | |
 
+## Crecimiento por etapas, cuenta atrás y quitar cultivo (20 de diciembre, versión 0.9.0)
+
+Sin recolección, inventario, riego, abono, penalizaciones ni más cultivos.
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Hierbajos: solo unos pocos por la periferia, ninguno en la zona de cultivo | Probada | 14 matas (antes 46) |
+| Quitar el cultivo de una parcela, con confirmación | Probada | La parcela queda vacía y se puede volver a plantar |
+| Zanahoria 3 h y fresa 4 h, categoría «Semillas básicas» | Probada | Tiempos solo en `core/game/catalog/crops.ts` |
+| Cuatro etapas: semilla 0–10 %, brote 10–40 %, creciendo 40–80 %, madurando 80–100 % | Probada | Al 100 %: madura y lista para recoger |
+| Cálculo con la hora de plantación, la duración y la hora del dispositivo | Probada | Sin temporizadores; al volver tras horas aparece en su etapa o ya madura |
+| Cada plantación guarda su duración | Probada | Si cambia el tiempo en el catálogo, lo ya plantado no se reinicia ni salta de etapa |
+| Aspecto provisional de cada etapa y señal dorada discreta de «lista» | Probada (iPhone simulado) | El jardín solo se vuelve a dibujar cuando cambia una etapa |
+| Cuenta atrás en el panel de la parcela | Probada | «2 h 35 min»; en la última hora «45 min 12 s»; al llegar a cero, «¡Lista para recoger!» |
+| Maduras se quedan para siempre (no se marchitan ni desaparecen) | Probada | |
+| Se conserva al cerrar, cambiar de pestaña, salir de Mi mundo, actualizar, sin conexión y en copias | Probada | Copias de versiones anteriores siguen valiendo |
+| En el iPhone de Olga | Pendiente de validar | |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |
 | --- | --- |
 | Jardín 3D, cámara, personaje, tap-to-move | Hecho en la fase 4, pendiente de validar en el iPhone |
-| Cultivos de zanahoria y fresa | Plantar hecho (0.8.0); crecimiento y cosecha pendientes |
+| Cultivos de zanahoria y fresa | Plantar (0.8.0) y crecer (0.9.0) hechos; recolección pendiente |
 | Inventario | Pendiente |

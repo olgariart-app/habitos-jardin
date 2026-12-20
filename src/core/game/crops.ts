@@ -12,21 +12,62 @@ export type PlotStatus = 'vacia' | 'plantada';
 export type GrowthState = {
   stageIndex: number;
   stageId: string;
-  ready: boolean; // en la última fase: se puede recoger
-  progress: number; // 0 → 1 hasta estar lista
+  /** Parte del tiempo total transcurrida, de 0 a 1 (1 = maduro). */
+  progress: number;
+  /** Maduro y listo para recoger: se queda así para siempre (no se marchita ni retrocede). */
+  ready: boolean;
+  /** Milisegundos que faltan para estar maduro (0 si ya lo está). */
+  remainingMs: number;
+  readyAt: Date;
+  /** Próximo momento en que cambia algo (etapa o madurez); null si ya está maduro. */
+  nextChangeAt: Date | null;
 };
 
 const HOUR = 60 * 60 * 1000;
 
-export function growthOf(crop: CropDef, plantedAt: ISODateTime, now: Date): GrowthState {
-  const hours = Math.max(0, (now.getTime() - Date.parse(plantedAt)) / HOUR);
+/** Duración del crecimiento de lo plantado: la que se guardó al plantar o, si no hay, la del catálogo. */
+export function growDurationMs(crop: CropDef, plot?: Pick<Plot, 'growHours'>): number {
+  const h = plot?.growHours;
+  return (typeof h === 'number' && h > 0 ? h : crop.growHours) * HOUR;
+}
+
+/**
+ * Estado del crecimiento calculado solo con la hora de plantación, la duración y la hora
+ * actual. No hay temporizadores: da igual si la app estuvo cerrada horas o días.
+ */
+export function growthOf(crop: CropDef, plantedAt: ISODateTime, now: Date, durationMs = growDurationMs(crop)): GrowthState {
+  const start = Date.parse(plantedAt);
+  const elapsed = Math.max(0, now.getTime() - start);
+  const progress = Math.min(1, elapsed / durationMs);
+  const ready = progress >= 1;
   let i = 0;
-  while (i + 1 < crop.stages.length && hours >= crop.stages[i + 1].fromHours) i++;
-  // Un cultivo con una sola fase todavía no tiene crecimiento definido: nunca está listo.
-  if (crop.stages.length < 2) return { stageIndex: 0, stageId: crop.stages[0].id, ready: false, progress: 0 };
-  const total = crop.stages.at(-1)!.fromHours;
-  const ready = i === crop.stages.length - 1;
-  return { stageIndex: i, stageId: crop.stages[i].id, ready, progress: ready || total === 0 ? 1 : Math.min(1, hours / total) };
+  while (i + 1 < crop.stages.length && progress >= crop.stages[i + 1].from) i++;
+  const next = ready ? null : i + 1 < crop.stages.length ? crop.stages[i + 1].from : 1;
+  return {
+    stageIndex: i,
+    stageId: crop.stages[i].id,
+    progress,
+    ready,
+    remainingMs: Math.max(0, durationMs - elapsed),
+    readyAt: new Date(start + durationMs),
+    nextChangeAt: next === null ? null : new Date(start + Math.ceil(next * durationMs)),
+  };
+}
+
+/** Crecimiento de lo plantado en una parcela, o null si está vacía o el cultivo no existe. */
+export function plotGrowth(plot: Plot, crop: CropDef | undefined, now: Date): GrowthState | null {
+  if (!plot.cropId || !plot.plantedAt || !crop || crop.id !== plot.cropId) return null;
+  return growthOf(crop, plot.plantedAt, now, growDurationMs(crop, plot));
+}
+
+/** El próximo momento en que cambia alguna parcela (para volver a dibujar solo entonces). */
+export function nextChangeOf(plots: Plot[], cropOf: (id: string) => CropDef | undefined, now: Date): Date | null {
+  let best: Date | null = null;
+  for (const p of plots) {
+    const g = plotGrowth(p, p.cropId ? cropOf(p.cropId) : undefined, now);
+    if (g?.nextChangeAt && (!best || g.nextChangeAt < best)) best = g.nextChangeAt;
+  }
+  return best;
 }
 
 export function isEmpty(plot: Plot): boolean {
@@ -52,15 +93,24 @@ export function plotsOf(slots: PlotSlot[], sceneId: string, saved: Plot[]): Reco
   return Object.fromEntries(slots.map((s) => [s.id, byId.get(s.id) ?? emptyPlot(s.id, sceneId)]));
 }
 
-/** Planta un cultivo en una parcela vacía. Cada parcela solo admite un cultivo a la vez. */
+/**
+ * Planta un cultivo en una parcela vacía. Cada parcela solo admite un cultivo a la vez.
+ * Guarda también la duración de ese momento: si más adelante cambia el tiempo del cultivo en
+ * el catálogo, lo ya plantado sigue con el suyo y no se reinicia ni salta de etapa.
+ */
 export function plant(plot: Plot, crop: CropDef, now: Date): Plot {
   if (!isEmpty(plot)) throw new Error('La parcela ya está ocupada');
-  return { ...plot, cropId: crop.id, plantedAt: now.toISOString() };
+  return { ...plot, cropId: crop.id, plantedAt: now.toISOString(), growHours: crop.growHours };
+}
+
+/** Quita lo plantado: la parcela vuelve a estar vacía (sin dar nada a cambio). */
+export function clearPlot(plot: Plot): Plot {
+  return { id: plot.id, sceneId: plot.sceneId, cropId: null, plantedAt: null };
 }
 
 /** Recoge si está listo. Devuelve la parcela vacía y lo recogido, o null si aún no está. */
 export function harvest(plot: Plot, crop: CropDef, now: Date): { plot: Plot; itemId: string; quantity: number } | null {
   if (plot.cropId !== crop.id || !plot.plantedAt || !crop.harvestItemId) return null;
-  if (!growthOf(crop, plot.plantedAt, now).ready) return null;
-  return { plot: { ...plot, cropId: null, plantedAt: null }, itemId: crop.harvestItemId, quantity: crop.harvestQuantity ?? 1 };
+  if (!plotGrowth(plot, crop, now)?.ready) return null;
+  return { plot: clearPlot(plot), itemId: crop.harvestItemId, quantity: crop.harvestQuantity ?? 1 };
 }

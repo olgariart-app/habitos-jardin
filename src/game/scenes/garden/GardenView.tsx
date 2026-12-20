@@ -11,7 +11,9 @@ import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { CircleGeometry, Color, MeshStandardMaterial, PlaneGeometry, type Material, type Object3D } from 'three';
 import { DECOR, DETAILS, GARDEN_PLOTS, GARDEN_SIZE, HOUSE, PATH_SEGMENTS, PLANTS, PLOT_D, PLOT_W } from '../../../core/game/catalog/garden';
 import { isGesturing } from '../../camera/gestures';
-import { CropPatch, createCropMaterial } from '../../crops/CropPatch';
+import { getCrop } from '../../../core/game/catalog/crops';
+import { plotGrowth } from '../../../core/game/crops';
+import { CropPatch, createCropMaterial, createReadyMaterial } from '../../crops/CropPatch';
 import { useModel } from '../../engine/assets';
 import type { SceneViewProps } from '../registry';
 import { Forest, forestPreview } from './Forest';
@@ -158,17 +160,21 @@ function Library({ lib, placements }: { lib: Object3D; placements: [string, Plac
 const FURROWS = [-0.36, 0, 0.36];
 const CROP_SPOTS = FURROWS.flatMap((x) => [-0.52, 0, 0.52].map((z) => ({ x, z })));
 const FURROW_TOP = 0.19;
+// Señal de plantación (estaca), en la esquina del fondo del bancal.
+const MARKER_AT = { x: 0.48, z: -0.78 };
 
 function Plots({
   highlight,
   onTap,
   soil,
   plots,
+  now,
 }: {
   highlight: string | null;
   onTap: SceneViewProps['onTap'];
   soil: Material | null;
   plots: SceneViewProps['plots'];
+  now: number;
 }) {
   const w = PLOT_W - 0.2;
   const d = PLOT_D - 0.2;
@@ -186,6 +192,7 @@ function Plots({
     return { off: make(false), on: make(true) };
   }, [soil]);
   const cropMaterial = useMemo(createCropMaterial, []);
+  const readyMaterial = useMemo(createReadyMaterial, []);
   useEffect(
     () => () => {
       mats.off.dispose();
@@ -193,7 +200,13 @@ function Plots({
     },
     [mats],
   );
-  useEffect(() => () => cropMaterial.dispose(), [cropMaterial]);
+  useEffect(
+    () => () => {
+      cropMaterial.dispose();
+      readyMaterial.dispose();
+    },
+    [cropMaterial, readyMaterial],
+  );
   return (
     <group name="parcelas">
       {GARDEN_PLOTS.map((p) => {
@@ -218,7 +231,24 @@ function Plots({
               </mesh>
             ))}
             {/* Lo plantado (según el estado guardado de la parcela) */}
-            {plots[p.id]?.cropId && <CropPatch cropId={plots[p.id].cropId!} spots={CROP_SPOTS} y={FURROW_TOP} material={cropMaterial} />}
+            {(() => {
+              const plot = plots[p.id];
+              const crop = plot?.cropId ? getCrop(plot.cropId) : undefined;
+              const g = plot && crop ? plotGrowth(plot, crop, new Date(now)) : null;
+              if (!plot?.cropId) return null;
+              return (
+                <CropPatch
+                  cropId={plot.cropId}
+                  stageId={g?.stageId ?? 'brote'}
+                  ready={!!g?.ready}
+                  spots={CROP_SPOTS}
+                  markerAt={MARKER_AT}
+                  y={FURROW_TOP}
+                  material={cropMaterial}
+                  readyMaterial={readyMaterial}
+                />
+              );
+            })()}
           </group>
         );
       })}
@@ -226,7 +256,7 @@ function Plots({
   );
 }
 
-export default function GardenView({ onTap, highlight, plots }: SceneViewProps) {
+export default function GardenView({ onTap, highlight, plots, now }: SceneViewProps) {
   const nature = useModel(NATURE_MODEL_URL);
   const house = useModel(HOUSE_MODEL_URL);
   const invalidate = useThree((s) => s.invalidate);
@@ -251,7 +281,7 @@ export default function GardenView({ onTap, highlight, plots }: SceneViewProps) 
           <Library lib={house} placements={HOUSE_PLACEMENTS} />
         </group>
       )}
-      <Plots highlight={highlight} onTap={onTap} soil={path} plots={plots} />
+      <Plots highlight={highlight} onTap={onTap} soil={path} plots={plots} now={now} />
     </>
   );
 }

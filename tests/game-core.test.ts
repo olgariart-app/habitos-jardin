@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CARROT, STRAWBERRY, getCrop, listCrops, registerCrop, type CropDef } from '../src/core/game/catalog/crops';
 import type { SceneDef } from '../src/core/game/catalog/scenes';
 import { GARDEN_SCENE as GARDEN } from '../src/core/game/catalog/garden';
-import { emptyPlot, growthOf, harvest, plant, plotStatus, plotsOf } from '../src/core/game/crops';
+import { clearPlot, emptyPlot, growthOf, harvest, plant, plotStatus, plotsOf } from '../src/core/game/crops';
 import { approachPoint, interactableAt, interactablesOf } from '../src/core/game/interactions';
 import { addItem, quantityOf, removeItem } from '../src/core/game/inventory';
 import { step, WALK_SPEED, type Walker } from '../src/core/game/movement';
@@ -99,10 +99,11 @@ describe('cultivos (independientes de su aspecto)', () => {
     seedItemId: 'semilla-prueba',
     harvestItemId: 'cosecha-prueba',
     harvestQuantity: 2,
+    categoryId: 'semillas-basicas',
+    growHours: 6,
     stages: [
-      { id: 'semilla', name: 'Semilla', fromHours: 0 },
-      { id: 'brote', name: 'Brote', fromHours: 2 },
-      { id: 'lista', name: 'Lista', fromHours: 6 },
+      { id: 'semilla', name: 'Semilla', from: 0 },
+      { id: 'brote', name: 'Brote', from: 1 / 3 },
     ],
   };
   const t0 = new Date('2026-12-19T10:00:00Z');
@@ -111,7 +112,7 @@ describe('cultivos (independientes de su aspecto)', () => {
     const plot = plant({ id: 'p1', sceneId: 'prueba', cropId: null, plantedAt: null }, crop, t0);
     expect(growthOf(crop, plot.plantedAt!, at(1))).toMatchObject({ stageId: 'semilla', ready: false });
     expect(growthOf(crop, plot.plantedAt!, at(3))).toMatchObject({ stageId: 'brote', ready: false, progress: 0.5 });
-    expect(growthOf(crop, plot.plantedAt!, at(48))).toMatchObject({ stageId: 'lista', ready: true, progress: 1 });
+    expect(growthOf(crop, plot.plantedAt!, at(48))).toMatchObject({ stageId: 'brote', ready: true, progress: 1 });
   });
   it('solo se recoge cuando está listo, y la parcela queda libre', () => {
     const plot = plant({ id: 'p1', cropId: null, plantedAt: null }, crop, t0);
@@ -134,7 +135,7 @@ describe('plantar en las parcelas (fase de plantación)', () => {
   });
   it('plantar registra el cultivo y la fecha y hora exactas', () => {
     const p = plant(emptyPlot('parcela-1', 'jardin'), CARROT, now);
-    expect(p).toEqual({ id: 'parcela-1', sceneId: 'jardin', cropId: 'zanahoria', plantedAt: '2026-12-20T00:15:42.123Z' });
+    expect(p).toEqual({ id: 'parcela-1', sceneId: 'jardin', cropId: 'zanahoria', plantedAt: '2026-12-20T00:15:42.123Z', growHours: 3 });
     expect(plotStatus(p)).toBe('plantada');
     expect(plotStatus(emptyPlot('parcela-1', 'jardin'))).toBe('vacia');
   });
@@ -156,13 +157,13 @@ describe('plantar en las parcelas (fase de plantación)', () => {
     expect(plotStatus(plots['parcela-2'])).toBe('vacia');
     expect(plotStatus(plots['parcela-3'])).toBe('vacia');
   });
-  it('un cultivo recién plantado sin fases de crecimiento todavía no madura ni se recoge', () => {
-    const p = plant(emptyPlot('parcela-1', 'jardin'), CARROT, now);
-    expect(growthOf(CARROT, p.plantedAt!, new Date(now.getTime() + 1e10))).toMatchObject({ stageId: 'sembrada', ready: false });
-    expect(harvest(p, CARROT, new Date(now.getTime() + 1e10))).toBeNull();
+  it('quitar el cultivo deja la parcela vacía y se puede volver a plantar', () => {
+    const p = clearPlot(plant(emptyPlot('parcela-1', 'jardin'), CARROT, now));
+    expect(p).toEqual(emptyPlot('parcela-1', 'jardin'));
+    expect(plant(p, STRAWBERRY, now).cropId).toBe('fresa');
   });
   it('el catálogo se amplía con una ficha nueva sin cambiar la lógica', () => {
-    registerCrop({ id: 'prueba-catalogo', name: 'Rábano', stages: [{ id: 's', name: 'S', fromHours: 0 }] });
+    registerCrop({ id: 'prueba-catalogo', name: 'Rábano', categoryId: 'otra', growHours: 1, stages: [{ id: 's', name: 'S', from: 0 }] });
     const p = plant(emptyPlot('x', 'otro-escenario'), getCrop('prueba-catalogo')!, now);
     expect(p.cropId).toBe('prueba-catalogo');
   });
