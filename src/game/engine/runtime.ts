@@ -3,18 +3,19 @@
 import { useSyncExternalStore } from 'react';
 import type { Walker } from '../../core/game/movement';
 import type { Interactable } from '../../core/game/interactions';
-import type { Vec2, WorldState } from '../../core/game/types';
+import type { Plot, Vec2, WorldState } from '../../core/game/types';
 
 export type GameRuntime = {
   world: WorldState | null;
   walker: Walker | null;
   marker: { at: Vec2; stamp: number } | null; // punto tocado
   pending: Interactable | null; // elemento al que se dirige el personaje
-  active: Interactable | null; // elemento junto al que ha llegado
+  active: Interactable | null; // elemento junto al que ha llegado (su panel está abierto)
+  plots: Record<string, Plot>; // estado de las parcelas del escenario (lo guardado)
   contextLost: number;
 };
 
-const initial: GameRuntime = { world: null, walker: null, marker: null, pending: null, active: null, contextLost: 0 };
+const initial: GameRuntime = { world: null, walker: null, marker: null, pending: null, active: null, plots: {}, contextLost: 0 };
 let state = initial;
 const listeners = new Set<() => void>();
 

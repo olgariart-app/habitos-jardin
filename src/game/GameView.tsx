@@ -6,15 +6,18 @@
 // - al salir de «Mi mundo» o pasar la app a segundo plano, si da tiempo.
 // Se guarda la posición real en ese momento, nunca el destino al que se dirigía.
 // Al desmontarse libera toda la memoria 3D.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Las parcelas se cargan al entrar y lo que se planta se guarda en el momento.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getScene, type SceneDef } from '../core/game/catalog/scenes';
+import { plotsOf } from '../core/game/crops';
 import { navGridFor } from '../core/game/navigation';
 import type { CameraView, Vec2, WorldState } from '../core/game/types';
 import { placeCharacter, shouldSavePosition } from '../core/game/world';
 import { getDB } from '../data/db';
 import { createAutosaver } from '../data/game/autosave';
-import { loadWorld, saveWorld } from '../data/game/gameRepo';
+import { listPlots, loadWorld, plantCrop, saveWorld } from '../data/game/gameRepo';
 import { GameCanvas } from './engine/GameCanvas';
+import { PlotPanel } from './interaction/PlotPanel';
 import { getRuntime, resetRuntime, setRuntime } from './engine/runtime';
 import { SceneHost } from './scenes/SceneHost';
 import './scenes/registry'; // registra los escenarios (el jardín)
@@ -27,34 +30,37 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
 
   /** Guarda la posición actual si hace falta. `now`: al salir, escribe sin esperar. */
   const savePosition = useMemo(
-    () => (force: boolean, now = false) => {
-      const rt = getRuntime();
-      const c = rt.walker?.character ?? rt.world?.character;
-      if (!rt.world || !c) return;
-      const t = Date.now();
-      if (shouldSavePosition(lastSaved.current.pos, c.position, lastSaved.current.at, t, force)) {
-        lastSaved.current = { pos: c.position, at: t };
-        saver.schedule({ ...rt.world, character: c });
-      }
-      if (now) void saver.flush();
-    },
+    () =>
+      (force: boolean, now = false) => {
+        const rt = getRuntime();
+        const c = rt.walker?.character ?? rt.world?.character;
+        if (!rt.world || !c) return;
+        const t = Date.now();
+        if (shouldSavePosition(lastSaved.current.pos, c.position, lastSaved.current.at, t, force)) {
+          lastSaved.current = { pos: c.position, at: t };
+          saver.schedule({ ...rt.world, character: c });
+        }
+        if (now) void saver.flush();
+      },
     [saver],
   );
 
   useEffect(() => {
     let alive = true;
-    void loadWorld(db).then((saved) => {
+    void loadWorld(db).then(async (saved) => {
+      const sceneOf = getScene(saved.sceneId) ?? fallbackScene;
+      const plots = sceneOf ? plotsOf(sceneOf.plots, sceneOf.id, await listPlots(db, sceneOf.id).catch(() => [])) : {};
       if (!alive) return;
       let w = saved;
       // Solo si la posición guardada ya no es válida (p. ej. el escenario cambió), se
       // recoloca en el punto libre más cercano. Si es válida no se toca.
-      const sc = getScene(w.sceneId) ?? fallbackScene;
+      const sc = sceneOf;
       if (sc) {
         const placed = placeCharacter(w.character, navGridFor(sc), sc.spawn);
         if (placed.moved) w = { ...w, character: placed.character };
       }
       lastSaved.current = { pos: saved.character.position, at: Date.now() };
-      setRuntime({ world: w, walker: { character: w.character, path: [] } });
+      setRuntime({ world: w, walker: { character: w.character, path: [] }, plots });
       setWorld(w);
     });
     const onHide = () => document.visibilityState === 'hidden' && savePosition(true, true);
@@ -71,6 +77,17 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
   }, [db, saver, savePosition, fallbackScene]);
 
   const scene = world ? (getScene(world.sceneId) ?? fallbackScene) : undefined;
+
+  // Plantar: se guarda ya (no espera al guardado automático) y el panel muestra el nuevo estado.
+  const onPlant = useCallback(
+    async (plotId: string, cropId: string) => {
+      if (!scene) return;
+      const r = await plantCrop(db, plotId, scene.id, cropId);
+      if (r.plot) setRuntime({ plots: { ...getRuntime().plots, [plotId]: r.plot } });
+    },
+    [db, scene],
+  );
+
   if (!world || !scene) return null;
 
   const onArrive = () => {
@@ -93,8 +110,11 @@ export default function GameView({ fallbackScene }: { fallbackScene?: SceneDef }
   };
 
   return (
-    <GameCanvas>
-      <SceneHost scene={scene} onArrive={onArrive} onMove={() => savePosition(false)} view={world.camera} onViewChange={onViewChange} />
-    </GameCanvas>
+    <>
+      <GameCanvas>
+        <SceneHost scene={scene} onArrive={onArrive} onMove={() => savePosition(false)} view={world.camera} onViewChange={onViewChange} />
+      </GameCanvas>
+      <PlotPanel scene={scene} onPlant={onPlant} />
+    </>
   );
 }

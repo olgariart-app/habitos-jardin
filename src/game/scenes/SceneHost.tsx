@@ -56,6 +56,7 @@ export function SceneHost({
 }) {
   const View = sceneViewFor(scene.id);
   const highlight = useRuntime((s) => s.active?.id ?? null);
+  const plots = useRuntime((s) => s.plots);
   const tap = (p: { x: number; z: number }) => {
     if (!isGesturing()) goTo(scene, p);
   };
@@ -65,7 +66,7 @@ export function SceneHost({
       <TestHooks />
       {View ? (
         <Suspense fallback={null}>
-          <View sceneId={scene.id} onTap={tap} highlight={highlight} />
+          <View sceneId={scene.id} onTap={tap} highlight={highlight} plots={plots} />
         </Suspense>
       ) : (
         <>

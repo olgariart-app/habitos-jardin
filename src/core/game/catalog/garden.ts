@@ -13,9 +13,9 @@ export const HOUSE = { center: { x: -3.6, z: -3.6 }, w: 3.2, d: 3, height: 1.9 }
 export const PLOT_W = 1.4;
 export const PLOT_D = 2.0;
 export const GARDEN_PLOTS = [
-  { id: 'parcela-1', center: { x: 0.4, z: 3.4 }, size: 1.4 },
-  { id: 'parcela-2', center: { x: 2.4, z: 3.4 }, size: 1.4 },
-  { id: 'parcela-3', center: { x: 4.4, z: 3.4 }, size: 1.4 },
+  { id: 'parcela-1', name: 'Parcela 1', center: { x: 0.4, z: 3.4 }, size: 1.4 },
+  { id: 'parcela-2', name: 'Parcela 2', center: { x: 2.4, z: 3.4 }, size: 1.4 },
+  { id: 'parcela-3', name: 'Parcela 3', center: { x: 4.4, z: 3.4 }, size: 1.4 },
 ];
 
 // Piezas 3D del jardín. Cada una es un modelo reutilizable (public/models/naturaleza.glb y

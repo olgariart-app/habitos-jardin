@@ -2,7 +2,7 @@
 
 Estados: Pendiente · En desarrollo · Implementada · Probada (tests automáticos y simulador) · Validada (confirmada por Olga en su iPhone)
 
-Última actualización: 18 de diciembre de 2026
+Última actualización: 20 de diciembre de 2026
 
 ## Fase 1: análisis y prueba técnica
 
@@ -148,9 +148,29 @@ Solo cambia la parte visual. La lógica, los datos, las copias de seguridad, la 
 | Piezas modulares colocadas desde los datos | Hecho | Preparado para añadir plantas, objetos o parcelas más adelante |
 | Rendimiento | Probado | 0,94 MB de modelos, misma luz y una sola sombra, dibujo bajo demanda, carga diferida y liberación al salir; pendiente de validar en el iPhone de Olga |
 
+## Primera mecánica: plantar en las parcelas (20 de diciembre, versión 0.8.0)
+
+Solo plantar. Sin crecimiento, recolección, inventario, semillas, riego, monedas ni integración con hábitos.
+
+| Funcionalidad | Estado | Notas |
+| --- | --- | --- |
+| Tocar una parcela: el personaje camina a su lado; al llegar se resalta y se abre su panel | Probada (iPhone simulado) | El panel nunca aparece mientras camina |
+| Tocar otra parcela durante el camino cambia el destino | Probada | |
+| Cerrar el panel (botón ×) quita el resaltado; tocar otro sitio también lo cierra | Probada | |
+| Arrastrar o pellizcar sobre una parcela mueve la cámara, no la abre | Probada | |
+| Panel pequeño: nombre, estado (Vacía/Plantada), Zanahoria y Fresa con su dibujo | Probada | Abajo, sin tapar el jardín (135 px en un iPhone 15) |
+| Plantar zanahoria o fresa: guarda parcela, cultivo y fecha y hora exactas | Probada | Se guarda al momento; el panel pasa a «Plantada hoy a las …» |
+| Un solo cultivo por parcela (también con dos toques seguidos) | Probada | |
+| Plantitas provisionales en 3D (zanahoria con hojas finas, fresa con hojas redondas y una fresita) | Probada | Una sola llamada de dibujo por parcela; se pueden sustituir por modelos sin tocar lo guardado |
+| Lo plantado se conserva al cerrar y abrir la app, en las copias de seguridad y con copias antiguas | Probada | Sin cambios en la estructura de datos (sigue la 3) |
+| Catálogo de cultivos ampliable y preparado para fases de crecimiento, cosecha e inventario | Hecho | Aún sin tiempos de crecimiento: se definirán en su fase |
+| Sistemas preparados para más zonas | Hecho | Parcelas con id único entre zonas y posición propia; la lógica de cultivos no depende del terreno, la navegación ni la cámara |
+| En el iPhone de Olga | Pendiente de validar | |
+
 ## Fases 4 a 6
 
 | Funcionalidad | Estado |
 | --- | --- |
 | Jardín 3D, cámara, personaje, tap-to-move | Hecho en la fase 4, pendiente de validar en el iPhone |
-| Cultivos de zanahoria y fresa, inventario | Pendiente |
+| Cultivos de zanahoria y fresa | Plantar hecho (0.8.0); crecimiento y cosecha pendientes |
+| Inventario | Pendiente |

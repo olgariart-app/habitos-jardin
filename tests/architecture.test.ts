@@ -55,6 +55,13 @@ describe('arquitectura', () => {
     expect(check('src/data', /data\/game|\/game\//).filter((x) => !x.startsWith(join('src', 'data', 'game')))).toEqual([]);
   });
 
+  it('la lógica de cultivos no depende del terreno, la navegación, la cámara ni el jardín', () => {
+    const bad = /(navigation|movement|camera|catalog\/garden|interactions|world)$/;
+    expect(importsOf('src/core/game/crops.ts').filter((s) => bad.test(s))).toEqual([]);
+    expect(importsOf('src/core/game/catalog/crops.ts')).toEqual([]);
+    expect(importsOf('src/data/game/gameRepo.ts').filter((s) => bad.test(s) && !s.endsWith('core/game/world'))).toEqual([]);
+  });
+
   it('Three.js y React Three Fiber solo se usan dentro de src/game', () => {
     const offenders = files('src')
       .filter((f) => !f.startsWith(join('src', 'game')))

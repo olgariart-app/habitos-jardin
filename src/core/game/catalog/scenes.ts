@@ -8,7 +8,11 @@ export type Shape = RectShape | CircleShape;
 
 export type Obstacle = Shape & { id: string };
 
-export type PlotSlot = { id: string; center: Vec2; size: number };
+/**
+ * Parcela de un escenario: su id (único en todo el juego, porque es la clave con la que se
+ * guarda lo plantado), su nombre y su posición propia. No depende de ningún modelo 3D.
+ */
+export type PlotSlot = { id: string; name: string; center: Vec2; size: number };
 
 export type SceneDef = {
   id: string;
@@ -21,12 +25,18 @@ export type SceneDef = {
   plots: PlotSlot[];
 };
 
-/** Escenario por defecto. Se rellenará en la fase 4 (jardín); por ahora solo existe su ficha. */
+/** Zona en la que empieza el juego (el jardín). Puede haber más zonas, cada una con su ficha. */
 export const DEFAULT_SCENE_ID = 'jardin';
 
 const registry = new Map<string, SceneDef>();
 
 export function registerScene(def: SceneDef): void {
+  // Lo plantado se guarda por el id de la parcela: tiene que ser único entre todas las zonas.
+  for (const other of registry.values()) {
+    if (other.id === def.id) continue;
+    const dup = def.plots.find((p) => other.plots.some((q) => q.id === p.id));
+    if (dup) throw new Error(`La parcela «${dup.id}» ya existe en la zona «${other.id}»`);
+  }
   registry.set(def.id, def);
 }
 

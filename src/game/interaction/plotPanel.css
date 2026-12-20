@@ -1,0 +1,128 @@
+/* Panel de una parcela: tarjeta pequeña sobre el jardín, con los colores de la app. */
+.plot-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  max-width: 340px;
+  margin: 0 auto;
+  background: var(--card, #fffcf6);
+  border: 1px solid var(--line, #e8dfcf);
+  border-radius: var(--radius, 16px);
+  box-shadow: 0 6px 20px rgba(47, 42, 34, 0.16);
+  padding: 12px 12px 12px 14px;
+  z-index: 5;
+  animation: plot-panel-in 0.18s ease-out;
+}
+
+@keyframes plot-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.plot-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plot-panel h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  display: inline;
+  margin-right: 8px;
+}
+
+.plot-state {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  vertical-align: 2px;
+}
+
+.plot-state.is-empty {
+  background: #f1e7d8;
+  color: #8a6a48;
+}
+
+.plot-state.is-planted {
+  background: var(--sage-soft, #e6ecdd);
+  color: #5d7a4d;
+}
+
+.plot-close {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin: -4px -4px 0 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg, #f6f1e7);
+  color: var(--muted, #7d7365);
+  cursor: pointer;
+}
+
+.plot-ask {
+  margin: 8px 0 8px;
+  font-size: 14px;
+  color: var(--muted, #7d7365);
+}
+
+.plot-crops {
+  display: flex;
+  gap: 8px;
+}
+
+.plot-crop {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink, #2f2a22);
+  background: var(--bg, #f6f1e7);
+  border: 1px solid var(--line, #e8dfcf);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.plot-crop:active {
+  background: var(--sage-soft, #e6ecdd);
+}
+
+.plot-crop:disabled {
+  opacity: 0.6;
+}
+
+.plot-planted {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.plot-planted div {
+  display: grid;
+  gap: 2px;
+}
+
+.plot-planted strong {
+  font-size: 15px;
+}
+
+.plot-planted span {
+  font-size: 13px;
+  color: var(--muted, #7d7365);
+}

@@ -16,7 +16,7 @@ src/
       movement.ts       Movimiento continuo; sigue un punto 40 cm por delante en la ruta,
                         así redondea las esquinas sin frenar ni girar de golpe
       interactions.ts   Qué hay en el punto tocado y dónde ponerse para usarlo
-      crops.ts          Crecimiento por hora de siembra, plantar, recoger
+      crops.ts          Estado de cada parcela, plantar; crecimiento y cosecha preparados
       inventory.ts      Añadir y gastar objetos
       camera.ts         Ajustes de la cámara oblicua
       world.ts          Mundo inicial y comprobaciones al cargar
@@ -34,7 +34,8 @@ src/
     camera/             Cámara en tres cuartos con zoom y desplazamiento; gestures.ts separa
                         los gestos de cámara de los toques para caminar
     character/          Personaje (modelo o forma provisional) y su movimiento
-    interaction/        Tocar el suelo → ruta → caminar
+    crops/              Aspecto de los cultivos (plantitas provisionales e iconos), por id
+    interaction/        Tocar el suelo → ruta → caminar; panel de la parcela (PlotPanel)
     lab/                Laboratorio solo de desarrollo (/lab.html, no se publica)
   ui/                   Pantallas de la app (Hábitos, Mi mundo, Evolución, Perfil)
 ```
@@ -62,6 +63,28 @@ src/
   o datos imposibles), el personaje pasa al punto libre más cercano; si es válida no se toca.
 - Importar o restaurar es una sola transacción: si algo falla a mitad, no cambia nada.
 
+## Parcelas y cultivos
+
+- Una parcela guardada es solo `{ id, sceneId, cropId, plantedAt }` (tabla `plots`). Vacía =
+  `cropId` nulo. Una parcela que nunca se ha usado no tiene fila y se considera vacía.
+- Plantar (`plantCrop` en `data/game/gameRepo.ts`) se guarda al momento, en una transacción
+  que vuelve a leer la parcela: si ya estaba ocupada no la cambia.
+- La posición y el nombre de cada parcela están en la ficha de su zona (`PlotSlot`), no en el
+  modelo 3D. El aspecto de lo plantado se elige por el id del cultivo en `game/crops`.
+- El crecimiento se calculará con `plantedAt` y las fases (`stages`) de cada cultivo, sin
+  temporizadores. Hoy cada cultivo tiene una sola fase («recién plantada») y no madura.
+
+## Zonas (preparado para un mundo más grande)
+
+- El jardín es la primera zona (`sceneId: 'jardin'`). Cada zona es una ficha con su tamaño,
+  obstáculos, parcelas y punto de aparición; el mundo guarda en qué zona está el personaje.
+- Los ids de las parcelas son únicos entre todas las zonas (`registerScene` lo comprueba),
+  así lo plantado no depende de la zona en la que se mire.
+- La lógica de cultivos no importa nada del terreno, la navegación, la cámara ni el jardín
+  (lo comprueba `tests/architecture.test.ts`).
+- La navegación sí es por zona (una cuadrícula por ficha). Unir zonas o hacer un mapa más
+  grande cambiaría esa parte y la vista, no las parcelas ni los cultivos.
+
 ## Rendimiento (iPhone)
 
 - Dibujo bajo demanda: solo mientras algo se mueve.
@@ -73,7 +96,8 @@ src/
 
 - Escenario: `registerScene(ficha)` en `core/game/catalog/scenes.ts` y su vista con
   `registerSceneView(id, () => import(...))` en `game/scenes/registry.ts`.
-- Cultivo u objeto: `registerCrop` / `registerItem` con su ficha.
+- Cultivo: su ficha con `registerCrop` en `core/game/catalog/crops.ts` (aparece solo en el panel) y, si se quiere, su aspecto en `game/crops/CropPatch.tsx` y su icono en `game/crops/CropIcon.tsx`. Sin aspecto propio se ve un brote genérico.
+- Objeto: `registerItem` con su ficha.
 - «Mi mundo» carga el juego con `React.lazy(loadGameView)` en `ui/screens/WorldScreen.tsx`.
 - Cambiar el personaje: sustituir `public/models/personaje.glb` (o `CHARACTER_MODEL_URL`); el estado guardado no cambia.
 - Cambiar el aspecto del jardín: las piezas 3D están en `public/models/naturaleza.glb` (vegetación, Quaternius CC0) y `public/models/casa.glb` (casa y objetos, Blender). Cómo regenerarlas: `docs/RECURSOS-3D.md`. Las posiciones están en `core/game/catalog/garden.ts`; `GardenView` coloca cada pieza por su nombre con InstancedMesh.

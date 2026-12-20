@@ -1,8 +1,9 @@
 // Lógica pura del juego: rutas, movimiento continuo, interacciones, cultivos e inventario.
 import { describe, expect, it } from 'vitest';
-import type { CropDef } from '../src/core/game/catalog/crops';
+import { CARROT, STRAWBERRY, getCrop, listCrops, registerCrop, type CropDef } from '../src/core/game/catalog/crops';
 import type { SceneDef } from '../src/core/game/catalog/scenes';
-import { growthOf, harvest, plant } from '../src/core/game/crops';
+import { GARDEN_SCENE as GARDEN } from '../src/core/game/catalog/garden';
+import { emptyPlot, growthOf, harvest, plant, plotStatus, plotsOf } from '../src/core/game/crops';
 import { approachPoint, interactableAt, interactablesOf } from '../src/core/game/interactions';
 import { addItem, quantityOf, removeItem } from '../src/core/game/inventory';
 import { step, WALK_SPEED, type Walker } from '../src/core/game/movement';
@@ -17,7 +18,7 @@ const scene: SceneDef = {
   cell: 0.25,
   spawn: { x: -3, z: 0 },
   obstacles: [{ kind: 'rect', id: 'muro', center: { x: 0, z: 0 }, w: 1, d: 6 }],
-  plots: [{ id: 'p1', center: { x: 3, z: 3 }, size: 1.2 }],
+  plots: [{ id: 'p1', name: 'Parcela', center: { x: 3, z: 3 }, size: 1.2 }],
 };
 const grid = buildNavGrid(scene);
 
@@ -121,6 +122,53 @@ describe('cultivos (independientes de su aspecto)', () => {
   it('no se planta en una parcela ocupada', () => {
     const plot = plant({ id: 'p1', cropId: null, plantedAt: null }, crop, t0);
     expect(() => plant(plot, crop, t0)).toThrow();
+  });
+});
+
+describe('plantar en las parcelas (fase de plantación)', () => {
+  const now = new Date('2026-12-20T00:15:42.123Z');
+  it('el catálogo tiene solo zanahoria y fresa', () => {
+    expect(listCrops().filter((c) => c.id !== 'prueba').map((c) => c.id)).toEqual(['zanahoria', 'fresa']);
+    expect(getCrop('zanahoria')?.name).toBe('Zanahoria');
+    expect(getCrop('fresa')?.name).toBe('Fresa');
+  });
+  it('plantar registra el cultivo y la fecha y hora exactas', () => {
+    const p = plant(emptyPlot('parcela-1', 'jardin'), CARROT, now);
+    expect(p).toEqual({ id: 'parcela-1', sceneId: 'jardin', cropId: 'zanahoria', plantedAt: '2026-12-20T00:15:42.123Z' });
+    expect(plotStatus(p)).toBe('plantada');
+    expect(plotStatus(emptyPlot('parcela-1', 'jardin'))).toBe('vacia');
+  });
+  it('una parcela ocupada no admite un segundo cultivo', () => {
+    const p = plant(emptyPlot('parcela-1', 'jardin'), STRAWBERRY, now);
+    expect(() => plant(p, CARROT, now)).toThrow();
+    expect(() => plant(p, STRAWBERRY, now)).toThrow();
+  });
+  it('las parcelas sin datos guardados están vacías y las guardadas se respetan', () => {
+    const saved = [{ id: 'parcela-2', sceneId: 'jardin', cropId: 'fresa', plantedAt: now.toISOString() }];
+    const plots = plotsOf(GARDEN.plots, 'jardin', saved);
+    expect(Object.keys(plots)).toEqual(['parcela-1', 'parcela-2', 'parcela-3']);
+    expect(plots['parcela-1']).toEqual(emptyPlot('parcela-1', 'jardin'));
+    expect(plots['parcela-2']).toBe(saved[0]);
+  });
+  it('cada parcela es independiente', () => {
+    const a = plant(emptyPlot('parcela-1', 'jardin'), CARROT, now);
+    const plots = plotsOf(GARDEN.plots, 'jardin', [a]);
+    expect(plotStatus(plots['parcela-2'])).toBe('vacia');
+    expect(plotStatus(plots['parcela-3'])).toBe('vacia');
+  });
+  it('un cultivo recién plantado sin fases de crecimiento todavía no madura ni se recoge', () => {
+    const p = plant(emptyPlot('parcela-1', 'jardin'), CARROT, now);
+    expect(growthOf(CARROT, p.plantedAt!, new Date(now.getTime() + 1e10))).toMatchObject({ stageId: 'sembrada', ready: false });
+    expect(harvest(p, CARROT, new Date(now.getTime() + 1e10))).toBeNull();
+  });
+  it('el catálogo se amplía con una ficha nueva sin cambiar la lógica', () => {
+    registerCrop({ id: 'prueba-catalogo', name: 'Rábano', stages: [{ id: 's', name: 'S', fromHours: 0 }] });
+    const p = plant(emptyPlot('x', 'otro-escenario'), getCrop('prueba-catalogo')!, now);
+    expect(p.cropId).toBe('prueba-catalogo');
+  });
+  it('las parcelas tienen nombre e id únicos', () => {
+    expect(GARDEN.plots.map((p) => p.name)).toEqual(['Parcela 1', 'Parcela 2', 'Parcela 3']);
+    expect(new Set(GARDEN.plots.map((p) => p.id)).size).toBe(3);
   });
 });
 

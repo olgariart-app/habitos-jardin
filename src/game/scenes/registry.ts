@@ -3,12 +3,13 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import { GARDEN_SCENE } from '../../core/game/catalog/garden';
 import { registerScene } from '../../core/game/catalog/scenes';
-import type { Vec2 } from '../../core/game/types';
+import type { Plot, Vec2 } from '../../core/game/types';
 
 export type SceneViewProps = {
   sceneId: string;
   onTap: (p: Vec2) => void; // toque sobre algo del escenario (p. ej. una parcela)
   highlight: string | null; // elemento resaltado (al que ha llegado el personaje)
+  plots: Record<string, Plot>; // estado guardado de las parcelas (qué tienen plantado)
 };
 type Loader = () => Promise<{ default: ComponentType<SceneViewProps> }>;
 

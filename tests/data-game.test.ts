@@ -6,7 +6,7 @@ import { canonicalStringify, normalizeData, validateBackup } from '../src/core/b
 import { createDB, type AppDB } from '../src/data/db';
 import { createBackup, currentFingerprint, importBackup, readAllData, restoreSnapshot, takeSnapshot } from '../src/data/backupService';
 import { createAutosaver } from '../src/data/game/autosave';
-import { getInventory, loadWorld, saveTogether, saveWorld, setInventoryItem } from '../src/data/game/gameRepo';
+import { getInventory, listPlots, loadWorld, plantCrop, saveTogether, saveWorld, setInventoryItem } from '../src/data/game/gameRepo';
 import { loadTestData } from '../src/data/testData';
 
 let db: AppDB;
@@ -235,3 +235,64 @@ describe('copias de seguridad con hábitos y juego', () => {
   });
 });
 
+
+describe('plantar en las parcelas', () => {
+  const t = new Date('2026-12-20T00:20:05.250Z');
+  it('plantar guarda la parcela, el cultivo y la hora exacta', async () => {
+    const r = await plantCrop(db, 'parcela-1', 'jardin', 'zanahoria', t);
+    expect(r).toEqual({ ok: true, plot: { id: 'parcela-1', sceneId: 'jardin', cropId: 'zanahoria', plantedAt: '2026-12-20T00:20:05.250Z' } });
+    expect(await db.plots.get('parcela-1')).toEqual(r.plot);
+  });
+  it('no se planta un segundo cultivo en una parcela ocupada (ni con dos toques seguidos)', async () => {
+    const [a, b] = await Promise.all([plantCrop(db, 'parcela-2', 'jardin', 'fresa', t), plantCrop(db, 'parcela-2', 'jardin', 'zanahoria', t)]);
+    expect(a.ok).toBe(true);
+    expect(b).toMatchObject({ ok: false, reason: 'ocupada', plot: { cropId: 'fresa' } });
+    expect((await db.plots.get('parcela-2'))?.cropId).toBe('fresa');
+  });
+  it('un cultivo que no existe no se planta', async () => {
+    expect(await plantCrop(db, 'parcela-1', 'jardin', 'patata', t)).toMatchObject({ ok: false, reason: 'cultivo-desconocido' });
+    expect(await db.plots.count()).toBe(0);
+  });
+  it('las tres parcelas son independientes y se conservan al cerrar y abrir', async () => {
+    await plantCrop(db, 'parcela-1', 'jardin', 'zanahoria', t);
+    await plantCrop(db, 'parcela-3', 'jardin', 'fresa', t);
+    db.close();
+    const again = createDB(db.name);
+    await again.open();
+    const plots = await listPlots(again, 'jardin');
+    expect(plots.map((p) => [p.id, p.cropId, p.plantedAt])).toEqual([
+      ['parcela-1', 'zanahoria', t.toISOString()],
+      ['parcela-3', 'fresa', t.toISOString()],
+    ]);
+    again.close();
+    db = createDB(db.name);
+    await db.open();
+  });
+  it('lo plantado va en la copia de seguridad y vuelve igual al importarla, sin tocar los hábitos', async () => {
+    await loadTestData(db, 3);
+    await db.plots.clear();
+    await plantCrop(db, 'parcela-1', 'jardin', 'zanahoria', t);
+    await plantCrop(db, 'parcela-2', 'jardin', 'fresa', t);
+    const before = await readAllData(db);
+    const text = JSON.stringify(await createBackup(db, '0.8.0'));
+    await db.plots.clear();
+    const v = await validateBackup(text);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    await importBackup(db, v.backup, '0.8.0');
+    const after = await readAllData(db);
+    expect(after.plots).toEqual(before.plots);
+    expect(after.habits).toEqual(before.habits);
+    expect(after.logs).toEqual(before.logs);
+  });
+  it('una copia antigua (sin juego) no borra lo plantado', async () => {
+    await plantCrop(db, 'parcela-1', 'jardin', 'fresa', t);
+    const data = emptyData();
+    data.settings = [{ key: 'weekStartsOn', value: 1 }];
+    const v = await validateBackup(await legacyBackupText(data));
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    await importBackup(db, v.backup, '0.8.0');
+    expect((await db.plots.get('parcela-1'))?.cropId).toBe('fresa');
+  });
+});
